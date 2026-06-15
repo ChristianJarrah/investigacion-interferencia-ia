@@ -1,0 +1,40 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.egg-info/
+dist/
+build/
+*.egg
+.eggs/
+
+# Virtual environment
+.venv/
+venv/
+env/
+.env
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+Thumbs.db
+.DS_Store
+
+# API keys (nunca commitear)
+.env
+*.key
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Data — los CSVs y JSONs generados no se versionan
+# (son artefactos reproducibles del pipeline)
+data/processed/
+
+# Bytecode
+*.pyc

@@ -1,0 +1,11 @@
+# SEIP — Sistema de Extracción de Interferencia Política
+# Dependencias directas del proyecto
+#
+# Instalación:
+#   python -m venv .venv
+#   .venv\Scripts\Activate.ps1    (PowerShell)
+#   pip install -r requirements.txt
+
+langextract>=0.4.6
+pandas>=2.0.0
+python-dotenv>=1.0.0
