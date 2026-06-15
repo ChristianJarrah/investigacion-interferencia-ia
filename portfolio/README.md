@@ -83,9 +83,11 @@ python scripts\extractor.py
 
 ## 📊 Estado del Dataset
 
-- **Documentos procesados**: en construcción
-- **Hallazgos extraídos**: en construcción
-- **Período cubierto**: documentos del Banco Mundial para Colombia, distintas décadas
+- **Documentos fuente**: 16 Project Appraisal Documents (2019-2025) + 38 docs históricos (2002-2017) en extracciones
+- **Hallazgos extraídos**: 1,179 registros (974 con clasificación correcta, 82.6%)
+- **Taxonomía**: 419 Decretos (35.5%), 394 Leyes (33.4%), 134 CONPES (11.4%), 27 Reformas (2.3%)
+- **Calidad**: 17.4% de registros requieren re-clasificación (patrón "Prior Action" no cubierto por los ejemplos few-shot actuales)
+- **Período cubierto**: 2002–2025, énfasis en documentos DPF/DPL del Banco Mundial para Colombia
 
 ---
 
