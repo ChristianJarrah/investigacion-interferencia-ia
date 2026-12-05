@@ -1,0 +1,264 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Rastreo de la interferencia del BM — modelo de datos (v2)",
+  "description": "Modelo de entidades para el sistema renombrado 'Rastreo de la interferencia del BM en Colombia y LATAM'. Cubre: documentos fuente datados, menciones extraídas con etapa y rol, instrumentos canónicos con ciclo de vida, alias de cita para desambiguación pre-emergencia, y eventos legislativos para las líneas de tiempo de F2. Auxiliar de la Pieza 4 de INFORME_REVISION.md.",
+  "$id": "https://github.com/ChristianJarrah/investigacion-interferencia-ia/schema/esquema_entidades.json",
+  "$defs": {
+    "RamaPoder": {
+      "type": "string",
+      "enum": ["ejecutiva", "legislativa", "judicial"],
+      "description": "Rama del poder público que produce el instrumento."
+    },
+    "TipoInstrumento": {
+      "type": "string",
+      "enum": [
+        "ley",
+        "ley_estatutaria",
+        "ley_organica",
+        "ley_presupuesto",
+        "acto_legislativo",
+        "reforma_constitucional",
+        "proyecto_ley",
+        "decreto_ley",
+        "decreto_reglamentario",
+        "decreto_legislativo",
+        "resolucion",
+        "circular",
+        "conpes",
+        "sentencia",
+        "auto",
+        "plan_nacional_desarrollo",
+        "acuerdo_interinstitucional"
+      ],
+      "description": "Subtipo normativo; ver taxonomia_instrumentos.md para definiciones y base constitucional."
+    },
+    "EtapaCicloVida": {
+      "type": "string",
+      "enum": [
+        "preocupacion",
+        "nombrada",
+        "proyecto_radicado",
+        "en_tramite",
+        "aprobada_congreso",
+        "sancionada",
+        "publicada",
+        "reglamentada",
+        "en_control_constitucional",
+        "inexequible_parcial",
+        "inexequible_total",
+        "archivada",
+        "retirada",
+        "derogada",
+        "sustituida"
+      ],
+      "description": "Etapa del ciclo de vida en el momento de la mención. 'preocupacion' y 'nombrada' son las etapas pre-emergencia (sin identificador normativo)."
+    },
+    "RolMencion": {
+      "type": "string",
+      "enum": [
+        "referencia_contexto",
+        "preocupacion",
+        "recomendacion",
+        "condicionalidad_previa",
+        "condicionalidad_cumplida",
+        "monitoreo",
+        "evaluacion",
+        "restriccion",
+        "riesgo",
+        "oposicion"
+      ],
+      "description": "Cómo se relaciona el BM con el instrumento en esa mención: es el gradiente de interferencia (referencia -> recomendacion -> condicionalidad_previa)."
+    },
+    "Documento": {
+      "type": "object",
+      "description": "Documento fuente datado (manifiesto del corpus, F1).",
+      "required": ["doc_id", "titulo", "fecha_documento", "tipo_documento", "hash_sha256"],
+      "properties": {
+        "doc_id": {
+          "type": "string",
+          "pattern": "^BM-[A-Z]{2}-P[0-9]{6}-[0-9]{4}(?:-[0-9]{2})?$",
+          "description": "Ej.: BM-CO-P180033-2022. Derivado del número de operación y año del documento."
+        },
+        "titulo": { "type": "string" },
+        "fecha_documento": {
+          "type": "string",
+          "format": "date",
+          "description": "Fecha oficial del reporte (p.ej. 'Report Date' del PAD), no la fecha de descarga."
+        },
+        "tipo_documento": {
+          "type": "string",
+          "enum": ["pad_dpf", "pad_dpl", "pad_pforr", "pad_ipf", "program_document", "dlp", "perf", "otro"]
+        },
+        "num_operacion": { "type": "string", "pattern": "^P[0-9]{6}$" },
+        "num_reporte": { "type": "string", "description": "Ej.: '176312-CO' o 'PAD4613'." },
+        "organismo": { "type": "string", "enum": ["BM", "BID", "FMI", "CAF", "otro"] },
+        "pais": { "type": "string", "description": "ISO 3166-1 alpha-2, ej. 'CO'." },
+        "ruta_relativa": { "type": "string" },
+        "hash_sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+        "url_origen": { "type": "string" },
+        "estado_limpieza": {
+          "type": "string",
+          "enum": ["raw_ocr", "limpio_txt", "limpio_md"],
+          "description": "La fase de limpieza del corpus es otro trabajo; este campo registra qué se procesó."
+        }
+      }
+    },
+    "Mencion": {
+      "type": "object",
+      "description": "Un evento de extracción: una mención de un instrumento (o de un clúster pre-emergente) en un documento, con etapa, rol y anclaje verificable.",
+      "required": ["mencion_id", "doc_id", "cita_verbatim", "offset_inicio", "offset_fin", "etapa_mencionada", "rol_mencion"],
+      "properties": {
+        "mencion_id": { "type": "string", "pattern": "^M-[a-z0-9-]+$" },
+        "doc_id": { "$ref": "#/$defs/Documento/properties/doc_id" },
+        "instrumento_id": {
+          "type": ["string", "null"],
+          "description": "FK a Instrumento si ya se resolvió el id canónico; null si es mención pre-emergente aún no resuelta o clúster abierto."
+        },
+        "cluster_ref_id": {
+          "type": ["string", "null"],
+          "description": "FK a un clúster pre-emergente (CO-REF-pensiones) cuando la mención no tiene identificador."
+        },
+        "cita_verbatim": {
+          "type": "string",
+          "maxLength": 600,
+          "description": "Copia literal CORTA (la frase con el identificador, no el párrafo entero). Debe existir en el documento entre offset_inicio y offset_fin."
+        },
+        "offset_inicio": { "type": "integer", "minimum": 0 },
+        "offset_fin": { "type": "integer", "minimum": 1 },
+        "etapa_mencionada": { "$ref": "#/$defs/EtapaCicloVida" },
+        "rol_mencion": { "$ref": "#/$defs/RolMencion" },
+        "forma_cita_original": {
+          "type": "string",
+          "description": "Cita textual del identificador tal como aparece ('Law 2294 of 2023', 'the pension reform bill')."
+        },
+        "confianza_extraccion": { "type": "number", "minimum": 0, "maximum": 1 },
+        "verificada_offset": {
+          "type": "boolean",
+          "default": false,
+          "description": "TRUE solo si un validador determinista confirmó que cita_verbatim aparece literalmente en el texto fuente entre los offsets."
+        }
+      }
+    },
+    "AliasCita": {
+      "type": "object",
+      "description": "Cada forma distinta en que el corpus (o fuentes externas) nombra un mismo instrumento.",
+      "required": ["instrumento_id", "forma_cita", "idioma"],
+      "properties": {
+        "instrumento_id": { "type": "string" },
+        "forma_cita": { "type": "string", "description": "Cita normalizada levemente, p.ej. 'Law 2294 of 2023', 'Ley 2294 de 2023', 'the National Development Plan (Law 2294)'." },
+        "idioma": { "type": "string", "enum": ["en", "es", "mixto"] },
+        "es_canonica": { "type": "boolean", "default": false },
+        "primera_aparicion": {
+          "type": "object",
+          "properties": {
+            "doc_id": { "type": "string" },
+            "fecha_documento": { "type": "string", "format": "date" },
+            "mencion_id": { "type": "string" }
+          },
+          "description": "Dónde y CUÁNDO aparece por primera vez este alias — núcleo del rastreo retroactivo."
+        }
+      }
+    },
+    "Instrumento": {
+      "type": "object",
+      "description": "Entidad canónica: un instrumento de gestión pública con su ciclo de vida resuelto.",
+      "required": ["instrumento_id", "rama", "tipo", "etapa_actual", "estado_fechas"],
+      "properties": {
+        "instrumento_id": {
+          "type": "string",
+          "pattern": "^(CO|PE|MX|AR|CL|BR|EC|BO)-((LEY|DEC|DEC-LEY|DEC-LEG|AL|PROY|CONPES|RES|CIRC|AUTO|CONST)-[0-9]{1,4}(?:-[0-9]{4})?|SENT-(?:C|T|SU)-[0-9]{1,3}[A-Z]?(?:-[0-9]{4})?|REF-[a-z0-9-]+)$",
+          "description": "Ej.: CO-LEY-2294-2023, CO-DEC-895-2022, CO-CONPES-4075, CO-SENT-C-461-2008, CO-REF-pensiones. Nota: el patrón original no admitía el propio ejemplo CO-SENT-C-461-2008 (prefijo de sala C-/T-/SU-); se corrigió en la reescritura v2 — los ids de sentencia llevan el prefijo de la sentencia."
+        },
+        "rama": { "$ref": "#/$defs/RamaPoder" },
+        "tipo": { "$ref": "#/$defs/TipoInstrumento" },
+        "subtipo_detalle": { "type": "string", "description": "Ej. decreto_reglamentario de tarifas; sentencia de control abstracto." },
+        "denominacion_oficial": { "type": "string", "description": "Ej. 'Ley 2294 de 2023, Plan Nacional de Desarrollo 2022-2026'." },
+        "numero": { "type": ["integer", "null"] },
+        "anio": { "type": ["integer", "null"] },
+        "tema": {
+          "type": "array",
+          "items": { "type": "string", "enum": ["pensiones", "salud", "tributaria", "energia", "migracion", "educacion", "agua", "transporte", "vivienda", "judicial", "contratacion", "presupuesto", "clima", "digital", "otro"] },
+          "uniqueItems": true
+        },
+        "etapa_actual": { "$ref": "#/$defs/EtapaCicloVida" },
+        "estado_fechas": {
+          "type": "array",
+          "description": "Historial de etapas con fecha en que se constató (fecha del hecho o fecha del documento que la atestigua).",
+          "items": {
+            "type": "object",
+            "required": ["etapa", "fecha_referencia", "fuente"],
+            "properties": {
+              "etapa": { "$ref": "#/$defs/EtapaCicloVida" },
+              "fecha_referencia": { "type": "string", "format": "date" },
+              "fuente": { "type": "string", "description": "doc_id interno o URL de fuente oficial (Gaceta, secretaría del Senado, Corte Constitucional)." }
+            }
+          }
+        },
+        "precursores": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "instrumento_ids de iniciativas fallidas anteriores (archivadas, retiradas, inexequibles) que esta ley retoma. Ej.: CO-PROY-011-2023 (pensiones, archivado) -> CO-AL-03-2025."
+        },
+        "sucesores": { "type": "array", "items": { "type": "string" } },
+        "instrumento_reglamentador_de": { "type": ["string", "null"], "description": "Ej. CO-DEC-895-2022 reglamenta...; enlaza la fase de reglamentación con la ley materializada." },
+        "es_clúster_pre_emergente": {
+          "type": "boolean",
+          "default": false,
+          "description": "TRUE para CO-REF-*: agrupa menciones sin identificador; al materializarse la ley, el clúster se cierra enlazando el instrumento canónico."
+        }
+      }
+    },
+    "EventoLegislativo": {
+      "type": "object",
+      "description": "Un hito de la línea de timeline construida en F2 y auditada por el agente superior.",
+      "required": ["evento_id", "instrumento_id", "fecha_evento", "tipo_evento", "estado_verificacion"],
+      "properties": {
+        "evento_id": { "type": "string", "pattern": "^E-[a-z0-9-]+$" },
+        "instrumento_id": { "type": "string" },
+        "fecha_evento": { "type": "string", "format": "date" },
+        "tipo_evento": {
+          "type": "string",
+          "enum": ["primera_mencion_bm", "radicacion", "aprobacion_comision", "aprobacion_plenaria", "conciliacion", "sancion", "publicacion", "reglamentacion", "control_constitucional", "inexequibilidad", "archivo", "retiro", "derogatoria", "sustitucion"]
+        },
+        "descripcion": { "type": "string" },
+        "fuente": {
+          "type": "object",
+          "properties": {
+            "doc_id": { "type": ["string", "null"], "description": "Fuente interna del corpus (mencion_id)." },
+            "url_externa": { "type": ["string", "null"], "description": "Fuente oficial externa (Gaceta del Congreso, secretaría del Senado, DNP, relatoría Corte Constitucional)." },
+            "cita": { "type": "string" }
+          }
+        },
+        "estado_verificacion": {
+          "type": "string",
+          "enum": ["verificado", "corregido_por_auditor", "no_verificable"],
+          "description": "Veredicto del agente auditor de F2."
+        },
+        "observacion_auditor": { "type": "string" }
+      }
+    },
+    "VinculoPreEmergencia": {
+      "type": "object",
+      "description": "El enlace conceptual central: une una mención pre-emergente (etapa preocupacion/nombrada) con el instrumento que finalmente se materializó.",
+      "required": ["vinculo_id", "mencion_id", "instrumento_id", "confianza", "metodo"],
+      "properties": {
+        "vinculo_id": { "type": "string", "pattern": "^V-[a-z0-9-]+$" },
+        "mencion_id": { "type": "string", "description": "La mención telegráfica (sin número)." },
+        "instrumento_id": { "type": "string", "description": "El instrumento materializado (con número)." },
+        "confianza": { "type": "number", "minimum": 0, "maximum": 1 },
+        "metodo": {
+          "type": "string",
+          "enum": ["tema_compartido", "co_ocurrencia_descriptores", "referencia_textual_explicita", "revision_humana"]
+        },
+        "gap_meses": {
+          "type": "integer",
+          "description": "Meses entre la primera mención pre-emergente y la materialización; medida genealógica de la anticipación del BM."
+        },
+        "revisado_humano": { "type": "boolean", "default": false }
+      }
+    }
+  },
+  "regla_fusion": {
+    "description": "Política de desambiguación (no validable por JSON Schema, se implementa en el canonicalizador): fusionar automáticamente solo con confianza >= 0.90; 0.60-0.89 va a cola de revisión humana; < 0.60 no se fusiona. Los vínculos pre-emergentes con método 'referencia_textual_explicita' son los únicos que pueden fusionarse sin revisión humana por debajo de 0.60 si el corpus mismo dice 'building on the failed 2018 attempt'."
+  }
+}

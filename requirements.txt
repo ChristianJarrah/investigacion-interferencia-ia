@@ -1,11 +1,16 @@
-# SEIP — Sistema de Extracción de Interferencia Política
-# Dependencias directas del proyecto
-#
-# Instalación:
-#   python -m venv .venv
-#   .venv\Scripts\Activate.ps1    (PowerShell)
-#   pip install -r requirements.txt
+# Rastreo de la interferencia del BM en Colombia y LATAM — pipeline v2
+# Fedora: source .venv/bin/activate && pip install -r requirements.txt
 
-langextract>=0.4.6
-pandas>=2.0.0
-python-dotenv>=1.0.0
+# Motor de extracción (F1) — provider OpenAI-compatible hacia DeepSeek.
+# 1.7.2 verificado (2026-11-07); soporta output_schema y providers externos.
+langextract>=1.7.2
+
+# Consolidación CSV (consolidador.py)
+pandas>=2.0
+
+# PDF: capa de texto y rasterizado de respaldo (ocr.py usa pdftoppm primero)
+pypdfium2>=4.30
+Pillow>=10.0
+
+# Tests deterministas (sin API, sin red)
+pytest>=7.0
