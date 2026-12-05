@@ -1,0 +1,49 @@
+{
+  "experimento": "experimento-cpf-muestra5",
+  "fecha": "2026-12-05",
+  "serie": "Country Partnership Framework (familia CAS/CPS/CPF)",
+  "metodo_muestreo": "aleatorio semilla 10 sobre los 6 documentos distintos de los 11 registros (gemelos de idioma no cuentan doble); descartado por sorteo: repnb 42847 (CPS 2008)",
+  "manifiesto": "data/manifest/corpus_cpf.json",
+  "documentos": [
+    {
+      "doc_id": "BM-CO-R17107-1997",
+      "repnb": "17107",
+      "fecha_documento": "1997-10-15",
+      "idioma": "EN",
+      "ruta": "data/raw/country_partnership_framework/1997-cas-17107.txt",
+      "titulo": "Colombia - Country Assistance Strategy"
+    },
+    {
+      "doc_id": "BM-CO-R25129-2002",
+      "repnb": "25129",
+      "fecha_documento": "2002-12-24",
+      "idioma": "EN",
+      "ruta": "data/raw/country_partnership_framework/2002-cas-25129.txt",
+      "titulo": "Colombia - Country assistance strategy"
+    },
+    {
+      "doc_id": "BM-CO-R60620-2011",
+      "repnb": "60620",
+      "fecha_documento": "2011-06-21",
+      "idioma": "ES",
+      "ruta": "data/raw/country_partnership_framework/2011-cps-fy2012-2016-60620.txt",
+      "titulo": "Colombia - Country Partnership Strategy FY2012-2016 (version ES)"
+    },
+    {
+      "doc_id": "BM-CO-R101552-2016",
+      "repnb": "101552",
+      "fecha_documento": "2016-02-23",
+      "idioma": "EN",
+      "ruta": "data/raw/country_partnership_framework/2016-cpf-fy16-21-101552.txt",
+      "titulo": "Colombia - Country partnership framework FY16-21"
+    },
+    {
+      "doc_id": "BM-CO-R187535-2024",
+      "repnb": "187535",
+      "fecha_documento": "2024-02-01",
+      "idioma": "ES",
+      "ruta": "data/raw/country_partnership_framework/2024-cpf-fy24-27-187535.txt",
+      "titulo": "Marco de Alianza con el Pais FY24-27 (version ES)"
+    }
+  ]
+}

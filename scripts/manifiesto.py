@@ -198,6 +198,10 @@ def construir_manifiesto(raw_dir: Path, serie: str = "world_bank") -> dict:
             operacion = _buscar_operacion(ruta)  # ventana ancha (P-number fuera del cover)
         reporte = sidecar.get("num_reporte") or meta["num_reporte"]
         tipo = sidecar.get("tipo_documento") or meta["tipo_documento"]
+        # Series sin número de operación (estrategias de país, diagnósticos):
+        # la clave estable es el número de reporte (R17107…), no un P-number.
+        if operacion is None and reporte:
+            operacion = f"R{reporte}"
 
         anio: int | None = None
         if fecha:

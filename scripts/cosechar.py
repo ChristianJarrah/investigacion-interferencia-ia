@@ -292,7 +292,13 @@ def main(argv: list[str] | None = None) -> int:
         import manifiesto
 
         m = manifiesto.construir_manifiesto(args.raw_dir, args.serie)
-        salida = Path("data/manifest/corpus.json")
+        # Cada serie tiene su manifiesto: cosechar CPF no puede pisar el
+        # corpus de world_bank (bug detectado en el experimento de muestra).
+        salida = Path(
+            "data/manifest/corpus.json"
+            if args.serie == "world_bank"
+            else f"data/manifest/corpus_{args.serie}.json"
+        )
         salida.parent.mkdir(parents=True, exist_ok=True)
         with open(salida, "w", encoding="utf-8") as fh:
             json.dump(m, fh, ensure_ascii=False, indent=2)
