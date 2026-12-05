@@ -36,5 +36,8 @@ Thumbs.db
 # (son artefactos reproducibles del pipeline)
 data/processed/
 
+# pytest
+.pytest_cache/
+
 # Bytecode
 *.pyc
