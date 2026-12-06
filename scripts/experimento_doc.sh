@@ -26,7 +26,11 @@ if ! curl -s -m 3 -o /dev/null "$ON_BASE/api/notebooks"; then
     echo "FALTA: OpenNotebook no responde en $ON_BASE — levanta la instancia primero"; exit 1
 fi
 
-# --- preflight 3: langextract disponible (solo la pata 2 lo necesita) ---
+# --- preflight 3: encoding del documento (regla del investigador: ANTES de cualquier LLM) ---
+echo "-- preflight: verificando encoding del documento --"
+$PY scripts/verificar_encoding.py || { echo "FALTA: revisa el encoding antes de pasar el archivo por LLMs"; exit 1; }
+
+# --- preflight 4: langextract disponible (solo la pata 2 lo necesita) ---
 if ! $PY -c "import langextract" 2>/dev/null; then
     echo "FALTA: langextract — crea el venv e instala: python3 -m venv ../.venv && ../.venv/bin/pip install langextract"; exit 1
 fi

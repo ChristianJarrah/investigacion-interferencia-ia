@@ -1,0 +1,62 @@
+{
+  "regla": "encoding verificado ANTES de cualquier pase LLM (investigador, 2026-12-06)",
+  "generado": "2026-12-06T13:14:20-05:00",
+  "corpus": "data/manifest/corpus_cpf.json",
+  "documentos": [
+    {
+      "doc_id": "BM-CO-R101552-2016",
+      "archivo": "country_partnership_framework/2016-cpf-fy16-21-101552.txt",
+      "bytes": 468281,
+      "encoding": "utf-8",
+      "nota": "",
+      "ufffd_incrustados": 0,
+      "byte_conflicto": null,
+      "mojibake": false,
+      "veredicto": "LISTO"
+    },
+    {
+      "doc_id": "BM-CO-R17107-1997",
+      "archivo": "country_partnership_framework/1997-cas-17107.txt",
+      "bytes": 287047,
+      "encoding": "cp1252",
+      "nota": "cp1252 (Windows): caracteres como §/¢/° mapean bien",
+      "ufffd_incrustados": 0,
+      "byte_conflicto": "0xa2@112665",
+      "mojibake": false,
+      "veredicto": "LISTO"
+    },
+    {
+      "doc_id": "BM-CO-R187535-2024",
+      "archivo": "country_partnership_framework/2024-cpf-fy24-27-187535.txt",
+      "bytes": 740370,
+      "encoding": "utf-8",
+      "nota": "",
+      "ufffd_incrustados": 0,
+      "byte_conflicto": null,
+      "mojibake": false,
+      "veredicto": "LISTO"
+    },
+    {
+      "doc_id": "BM-CO-R25129-2002",
+      "archivo": "country_partnership_framework/2002-cas-25129.txt",
+      "bytes": 423637,
+      "encoding": "latin-1",
+      "nota": "latin-1: contiene bytes sin mapeo en cp1252",
+      "ufffd_incrustados": 0,
+      "byte_conflicto": "0xa7@70",
+      "mojibake": false,
+      "veredicto": "LISTO"
+    },
+    {
+      "doc_id": "BM-CO-R60620-2011",
+      "archivo": "country_partnership_framework/2011-cps-fy2012-2016-60620.txt",
+      "bytes": 504200,
+      "encoding": "utf-8-replace",
+      "nota": "utf-8 ROTO del OCR del Banco: leer utf-8 con errors='replace' DECLARADO (73 bytes perdidos, ya corruptos de origen)",
+      "ufffd_incrustados": 73,
+      "byte_conflicto": "0xc3@459",
+      "mojibake": true,
+      "veredicto": "REVISAR (pérdida declarada)"
+    }
+  ]
+}

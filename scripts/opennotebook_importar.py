@@ -103,8 +103,9 @@ def main() -> int:
     # 2. Importar los 5 documentos como fuentes de texto (fecha ISO en el titulo)
     repo_root = CONFIG.parents[1]
     fuentes = []
+    from texto import leer_texto
     for doc in docs_muestra:
-        texto = (repo_root / doc["ruta"]).read_text(encoding="utf-8", errors="ignore")
+        texto, _enc = leer_texto(repo_root / doc["ruta"])  # encoding verificado, no a ciegas
         titulo = f"[{doc['fecha_documento']}] {doc['titulo']} (repnb {doc['repnb']})"
         s = _post(args.base, "/api/sources", {
             "notebook_id": nb_id, "type": "text", "content": texto[:900_000],

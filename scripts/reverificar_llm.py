@@ -155,13 +155,11 @@ def main() -> int:
         corpus["documentos"] = [d for d in corpus["documentos"] if d["doc_id"] == args.solo_doc]
         if not corpus["documentos"]:
             raise SystemExit(f"ERROR: doc_id {args.solo_doc!r} no esta en el corpus")
+    from texto import leer_texto
     textos = {}
     for d in corpus["documentos"]:
         ruta = args.raw_dir / d["ruta_relativa"]
-        try:
-            textos[d["doc_id"]] = ruta.read_text(encoding="utf-8")
-        except UnicodeDecodeError:
-            textos[d["doc_id"]] = ruta.read_text(encoding="latin-1")
+        textos[d["doc_id"]], _enc = leer_texto(ruta)  # encoding verificado
 
     # canonizador (usado por ambas pasadas y por las correspondencias)
     try:

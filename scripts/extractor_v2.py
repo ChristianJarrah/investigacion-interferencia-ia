@@ -433,7 +433,8 @@ async def correr(
         async with semaforo:
             ruta_txt = raw_dir / doc["ruta_relativa"]
             try:
-                texto = ruta_txt.read_text(encoding="utf-8", errors="replace")
+                from texto import leer_texto
+                texto, _enc = leer_texto(ruta_txt)  # encoding VERIFICADO, nunca a ciegas
             except OSError as exc:
                 print(f"✗ {doc['doc_id']}: no se pudo leer {ruta_txt}: {exc}", file=sys.stderr)
                 contador["error"] += 1

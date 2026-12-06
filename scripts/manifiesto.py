@@ -80,8 +80,9 @@ def sha256_archivo(ruta: Path) -> str:
 
 def _leer_cabecera(ruta: Path, caracteres: int = CARACTERES_COVER) -> str:
     """Primeros ``caracteres`` del txt (el cover, para fecha/reporte/tipo)."""
-    with open(ruta, "r", encoding="utf-8", errors="replace") as fh:
-        return fh.read(caracteres)
+    from texto import leer_texto
+    texto, _enc = leer_texto(ruta)  # encoding verificado, no a ciegas
+    return texto[:caracteres]
 
 
 def _buscar_operacion(ruta: Path) -> str | None:
@@ -91,8 +92,9 @@ def _buscar_operacion(ruta: Path) -> str | None:
     P-number después de la portada (el de Second Fiscal Sustainability
     aparece a los ~16k chars). Regla determinista: primera aparición.
     """
-    with open(ruta, "r", encoding="utf-8", errors="replace") as fh:
-        texto = fh.read(CARACTERES_OPERACION)
+    from texto import leer_texto
+    texto, _enc = leer_texto(ruta)  # encoding verificado, no a ciegas
+    texto = texto[:CARACTERES_OPERACION]
     m = RE_OPERACION.search(texto)
     return "P" + m.group(1) if m else None
 

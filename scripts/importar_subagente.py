@@ -55,14 +55,11 @@ def main() -> int:
     doc = next((d for d in corpus["documentos"] if d["doc_id"] == args.doc), None)
     if not doc:
         raise SystemExit(f"ERROR: doc {args.doc!r} no está en el corpus")
+    from texto import leer_texto
     ruta_doc = args.raw_dir / doc["ruta_relativa"]
-    try:
-        texto = ruta_doc.read_text(encoding="utf-8")
-        encoding_doc = "utf-8"
-    except UnicodeDecodeError:
-        texto = ruta_doc.read_text(encoding="latin-1")
-        encoding_doc = "latin-1"
-        print(f"(documento leido como {encoding_doc}: no es UTF-8)")
+    texto, info_enc = leer_texto(ruta_doc)  # encoding VERIFICADO, no a ciegas
+    if info_enc["encoding"] != "utf-8" or info_enc["ufffd_incrustados"]:
+        print(f"(encoding: {info_enc['encoding']} — {info_enc['nota']})")
     norm_texto = _norm(texto)
     cats = {c["id"] for c in json.loads(args.categorias.read_text(encoding="utf-8"))["categorias"]}
 
