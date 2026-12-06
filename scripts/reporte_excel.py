@@ -105,8 +105,7 @@ def main() -> int:
                 "Etapa": m.get("etapa_mencionada"),
                 "Rol BM": m.get("rol_mencion"),
                 "Gate determinista": "ok" if m.get("verificada_offset") else "revisar",
-                "Evaluacion LLM auditor": ("ok" if v.get("cita_fiel") and v.get("clasificacion_correcta") and v.get("tipo_correcto") else "revisar") if v else "pendiente",
-                "Comentario auditor": v.get("comentario", ""),
+                "Evaluacion LLM auditor": (str(v.get("veredicto") or "pendiente")).upper() if v else "pendiente",
                 "VERIFICACION INVESTIGADOR": "",
             })
     # ---- filas de OpenNotebook (RAG perfilado) ----
@@ -122,9 +121,8 @@ def main() -> int:
             "Cita textual": str(v.get("cita_verbatim"))[:600],
             "Etapa": v.get("etapa_mencionada"),
             "Rol BM": v.get("rol_mencion"),
-            "Gate determinista": "ok" if v.get("cita_fiel") else "no localizada en fuente",
-            "Evaluacion LLM auditor": "ok" if v.get("cita_fiel") and v.get("clasificacion_correcta") and v.get("tipo_correcto") else "revisar",
-            "Comentario auditor": v.get("comentario", ""),
+            "Gate determinista": "localizada" if v.get("contexto_recuperado") else "no localizada en fuente",
+            "Evaluacion LLM auditor": (str(v.get("veredicto") or "pendiente")).upper() if v else "pendiente",
             "VERIFICACION INVESTIGADOR": "",
         })
 
@@ -166,20 +164,24 @@ def main() -> int:
                     "omision estimada (valida en la otra, sin par aqui)": omisos,
                 })
         # acuerdo del evaluador LLM contra el investigador (mide si el loop sirve)
-        acierto, total = 0, 0
+        acierto, total, abstencion = 0, 0, 0
         for v in cotejo.get("veredictos", []):
             mid = v.get("mencion_id")
             if mid in valid:
+                verd = str(v.get("veredicto") or "").upper()
+                if verd == "NO_SABE":
+                    abstencion += 1
+                    continue
                 total += 1
-                ok_llm = bool(v.get("cita_fiel") and v.get("clasificacion_correcta") and v.get("tipo_correcto"))
-                if ok_llm == valid[mid]:
+                if verd.startswith("SI") == valid[mid]:
                     acierto += 1
         if total:
             tasas_inv.append({
                 "herramienta": "EVALUADOR LLM (loop)", "validadas": total,
                 "exito (SI)": acierto, "error (NO)": total - acierto,
                 "pct_exito": f"{100*acierto//total}%",
-                "omision estimada (valida en la otra, sin par aqui)": "acuerdo contra tu verediccion",
+                "abstencion NO_SABE": abstencion,
+                "omision estimada (valida en la otra, sin par aqui)": "acuerdo contra tu verediccion (NO_SABE excluido)",
             })
 
     cat_rows, mec_rows, base_rows = [], [], []
@@ -203,7 +205,7 @@ def main() -> int:
 
     wb = Workbook()
     wb.remove(wb.active)
-    hoja(wb, "Reporte", filas, [16, 40, 13, 34, 20, 70, 10, 13, 15, 16, 30, 24],
+    hoja(wb, "Reporte", filas, [16, 40, 13, 34, 20, 70, 10, 13, 15, 16, 24],
          "REVISION DEL INVESTIGADOR — dos corridas (opennotebook perfilado + langextract) sobre los 5 CPF/CAS/CPS; la ultima columna es TU verificacion SI/NO")
     hoja(wb, "TasasHerramientas", tasas, [14, 12, 10, 12, 10, 12, 40],
          "Cotejo 1A (sin emparejador): tasas por herramienta segun el auditor LLM")

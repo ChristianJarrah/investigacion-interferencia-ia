@@ -31,22 +31,22 @@ API = "https://api.deepseek.com/chat/completions"
 MODELO = "deepseek-flash"   # V4.1-Flash (thinking desactivado por defecto)
 
 PROMPT_AUDITORIA = """Eres un auditor de extraccion. Se te da UNA cita extraida
-de un documento del Banco Mundial junto con su contexto textual real. Verifica:
-1. cita_fiel: la cita aparece literalmente (tolerando espacios) en el contexto.
-2. clasificacion_correcta: la etapa y el rol asignados son coherentes con el
-   contexto (etapas: P preocupacion / N nombrada sin numero / R proyecto
-   radicado / T en tramite / S sancionada / G reglamentada / F fallida /
-   X inexequible; roles: referencia / recomendacion / condicionalidad).
-3. tipo_correcto: la CATEGORIA AMPLIA es la correcta para la cita (solo
-   estas diez: ley numerada, ley nombrada sin numero, decreto numerado,
-   conpes, proyecto de ley en tramite, decision judicial, resolucion o
-   circular, reforma nombrada sin numero, politica/plan/programa nombrado,
-   preocupacion generica). Si la cita es un instrumento del propio Banco
-   (DPL, TA, prior action, acuerdo de eficiencia) o un tratado internacional,
-   responde tipo_correcto=false y comentario 'fuera de ambito'. Los subtipos
-   finos NO se evaluan: se resuelven en fase posterior contra fuentes oficiales.
-Responde SOLO JSON: {"cita_fiel": bool, "clasificacion_correcta": bool,
-"tipo_correcto": bool, "comentario": "max 20 palabras"}
+de un documento del Banco Mundial junto con su contexto textual real. Tu
+veredicto es EXACTAMENTE una de tres opciones, SIN mas texto:
+
+- "SI" (valida): la cita aparece literalmente en el documento (tolerando
+  espacios), Y la clasificacion amplia es correcta (una de las diez: ley
+  numerada, ley nombrada sin numero, decreto numerado, conpes, proyecto de
+  ley en tramite, decision judicial, resolucion o circular, reforma nombrada
+  sin numero, politica/plan/programa nombrado, preocupacion generica), Y la
+  etapa y el rol son coherentes con el contexto.
+- "NO" (no valida): la cita es infiel al documento, o la clasificacion es
+  incorrecta, o es un instrumento del propio Banco (DPL, TA, prior action,
+  acuerdo de eficiencia) o un tratado internacional (fuera de ambito).
+- "NO_SABE": con el contexto dado no se puede inferir el veredicto.
+
+Los subtipos finos NO se evaluan (se resuelven despues contra fuentes
+oficiales). Responde SOLO JSON: {"veredicto": "SI" | "NO" | "NO_SABE"}
 
 CONTEXTO DEL DOCUMENTO (doc {doc_id}, fecha {fecha}):
 ---
@@ -170,7 +170,7 @@ def main() -> int:
             v.update({"herramienta": "langextract", "mencion_id": m.get("mencion_id"),
                       "instrumento_id": m.get("instrumento_id"), "cluster_ref_id": m.get("cluster_ref_id")})
             veredictos.append(v)
-            print(f"  [langextract] {m.get('mencion_id')}: fiel={v.get('cita_fiel')} clasif={v.get('clasificacion_correcta')} tipo={v.get('tipo_correcto')}")
+            print(f"  [langextract] {m.get('mencion_id')}: veredicto={v.get('veredicto')}")
             _, off = localizar({doc["doc_id"]: textos[doc["doc_id"]]}, m.get("cita_verbatim") or "")
             ubicaciones[m.get("mencion_id")] = (doc["doc_id"], off)
 
@@ -209,7 +209,7 @@ def main() -> int:
             v["instrumento_id"] = None
             v["cluster_ref_id"] = None
         veredictos.append(v)
-        print(f"  [opennotebook] {mid}: fiel={v.get('cita_fiel')} clasif={v.get('clasificacion_correcta')} tipo={v.get('tipo_correcto')}")
+        print(f"  [opennotebook] {mid}: veredicto={v.get('veredicto')}")
 
     # ---- Correspondencias ANOTADAS (deterministas, sin fusionar) ----
     correspondencias = []
@@ -242,14 +242,13 @@ def main() -> int:
         if not vs:
             continue
         n = len(vs)
-        f = sum(1 for v in vs if v.get("cita_fiel"))
-        c = sum(1 for v in vs if v.get("clasificacion_correcta"))
-        t = sum(1 for v in vs if v.get("tipo_correcto"))
+        si = sum(1 for v in vs if str(v.get("veredicto") or "").upper().startswith("SI"))
+        no = sum(1 for v in vs if str(v.get("veredicto") or "").upper() == "NO")
         tasas.append({
             "herramienta": herramienta, "evaluadas": n,
-            "fieles": f, "pct_fiel": f"{100*f//n}%",
-            "clasif_ok": c, "pct_clasif": f"{100*c//n}%",
-            "tipo_ok": t, "nota": "cita localizada en la fuente y clasificacion coherente",
+            "si": si, "no": no, "no_sabe": n - si - no,
+            "pct_si": f"{100 * si // n}%" if n else "n/d",
+            "nota": "veredicto unico SI/NO/NO_SABE (spec del investigador: sin mas texto)",
         })
 
     n_lex = sum(1 for v in veredictos if v.get("herramienta") == "langextract")

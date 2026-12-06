@@ -197,8 +197,9 @@ otra; todas leen la fuente completa):
 - **Pasada B — langextract**: extracción estructurada sobre el documento
   íntegro (cita verbatim + offsets + etapa + rol + gates deterministas).
 - **Cotejador — agente evaluador (deepseek-flash)**: por CADA cita de A y de
-  B, veredicto contra la fuente: `{cita_fiel, clasificacion_correcta,
-  tipo_correcto, comentario}`. Evalúa las dos herramientas por separado y
+  B, veredicto contra la fuente: **SÍ (válida) / NO (no válida) / NO_SABE (no
+  se puede inferir)** — únicamente el veredicto, sin más texto (spec del
+  investigador, 2026-12-06). Evalúa las dos herramientas por separado y
   ANOTA las correspondencias evidentes (mismo mecanismo, mismo párrafo) sin
   fusionar — eso da la tasa de acuerdo entre herramientas como métrica extra.
 - **Capa del investigador**: el Excel lleva la columna
@@ -225,9 +226,8 @@ Las dos corridas (OpenNotebook perfilado + langextract sobre el documento
 | 7 | Etapa | P/N/R/T/S/G/F/X |
 | 8 | Rol BM | preocupación / recomendación / condicionalidad |
 | 9 | Gate determinista | offsets verificados contra la fuente |
-| 10 | Evaluación LLM auditor | ok / revisar |
-| 11 | Comentario del auditor | su justificación en ≤20 palabras |
-| 12 | **VERIFICACIÓN INVESTIGADOR** | **vacía — SÍ/NO, tu mano** |
+| 10 | **Evaluación LLM auditor** | **SÍ / NO / NO_SABE — únicamente el veredicto, sin más texto** |
+| 11 | **VERIFICACIÓN INVESTIGADOR** | **vacía — SÍ/NO, tu mano** |
 
 **Tasas (en dos momentos):** (a) *TasasHerramientas* — según el auditor LLM,
 por corrida; (b) cuando devuelves tus SÍ/NO (CSV con `mencion_id,
