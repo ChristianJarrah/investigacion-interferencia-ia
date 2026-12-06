@@ -38,11 +38,13 @@ de un documento del Banco Mundial junto con su contexto textual real. Verifica:
    radicado / T en tramite / S sancionada / G reglamentada / F fallida /
    X inexequible; roles: referencia / recomendacion / condicionalidad).
 3. tipo_correcto: la CATEGORIA AMPLIA es la correcta para la cita (solo
-   estas nueve: ley numerada, decreto numerado, conpes, proyecto de ley en
-   tramite, decision judicial, resolucion o circular, reforma nombrada sin
-   numero, politica o plan nombrado, preocupacion generica). Los subtipos
-   finos NO se evaluan aqui: se resuelven en fase posterior contra fuentes
-   oficiales.
+   estas diez: ley numerada, ley nombrada sin numero, decreto numerado,
+   conpes, proyecto de ley en tramite, decision judicial, resolucion o
+   circular, reforma nombrada sin numero, politica/plan/programa nombrado,
+   preocupacion generica). Si la cita es un instrumento del propio Banco
+   (DPL, TA, prior action, acuerdo de eficiencia) o un tratado internacional,
+   responde tipo_correcto=false y comentario 'fuera de ambito'. Los subtipos
+   finos NO se evaluan: se resuelven en fase posterior contra fuentes oficiales.
 Responde SOLO JSON: {"cita_fiel": bool, "clasificacion_correcta": bool,
 "tipo_correcto": bool, "comentario": "max 20 palabras"}
 
@@ -143,6 +145,12 @@ def main() -> int:
     textos = {d["doc_id"]: (args.raw_dir / d["ruta_relativa"]).read_text(encoding="utf-8", errors="ignore")
               for d in corpus["documentos"]}
 
+    # canonizador (usado por ambas pasadas y por las correspondencias)
+    try:
+        from canonicalizador import canonizar
+    except Exception:
+        canonizar = None
+
     veredictos, ubicaciones = [], {}
 
     # ---- Pasada B: langextract ----
@@ -185,23 +193,34 @@ def main() -> int:
         ubicaciones[mid] = (doc_id_loc, offset)
         v = evaluar(textos, doc_id_loc, None, it.get("mecanismo"), it.get("cita"),
                     it.get("etapa"), it.get("rol"), it.get("cita"))
-        v.update({"herramienta": "opennotebook", "mencion_id": mid})
+        v.update({"herramienta": "opennotebook", "mencion_id": mid,
+                  "forma_cita_original": (it.get("cita") or "")[:60],
+                  "cita_verbatim": it.get("cita"), "etapa_mencionada": it.get("etapa"),
+                  "rol_mencion": it.get("rol"), "mecanismo_declarado": it.get("mecanismo")})
+        if canonizar:
+            try:
+                c = canonizar(it.get("cita") or "")
+                v["instrumento_id"] = (c or {}).get("instrumento_id")
+                v["cluster_ref_id"] = (c or {}).get("cluster_ref_id")
+            except Exception:
+                v["instrumento_id"] = None
+                v["cluster_ref_id"] = None
+        else:
+            v["instrumento_id"] = None
+            v["cluster_ref_id"] = None
         veredictos.append(v)
         print(f"  [opennotebook] {mid}: fiel={v.get('cita_fiel')} clasif={v.get('clasificacion_correcta')} tipo={v.get('tipo_correcto')}")
 
     # ---- Correspondencias ANOTADAS (deterministas, sin fusionar) ----
     correspondencias = []
-    try:
-        from canonicalizador import canonizar
-        def _id_de(cita):
-            try:
-                c = canonizar(cita or "")
-                return (c or {}).get("instrumento_id")
-            except Exception:
-                return None
-    except Exception:
-        canonizar = None
-        _id_de = lambda c: None
+    def _id_de(cita):
+        if not canonizar:
+            return None
+        try:
+            c = canonizar(cita or "")
+            return (c or {}).get("instrumento_id")
+        except Exception:
+            return None
 
     for (doc, m) in menciones_lex:
         for i, it in enumerate(items_on, start=1):

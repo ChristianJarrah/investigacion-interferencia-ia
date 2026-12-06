@@ -1,54 +1,63 @@
 {
-  "version": 1,
-  "fecha": "2026-12-05",
-  "principio": "La extraccion usa SOLO estas 9 categorias amplias (decision confiable para el modelo). El mapa fino de 23 mecanismos (config/mecanismos_buscados.json) es la capa de DESAMBIGUACION POST-extraccion contra fuentes oficiales.",
-  "censo_vocabulario": "docs/experimento-cpf/censo_vocabulario.json + linea_base.json (formas superficiales reales del genero en la muestra)",
-  "hallazgo_censo": "El genero CPF habla en reformas (357) y politicas (258-291), NO en instrumentos numerados (~30 menciones de ~20 instrumentos unicos). 'statutory' solo aparece como statutory auditors/restrictions. La Corte Constitucial aparece como actor politico (reversed by the Constitutional Court).",
+  "version": 2,
+  "fecha": "2026-12-06",
+  "origen": "INDICE CONSTITUIDO POR EL TAMIZAJE FASE 0 (sin cebo) sobre la muestra de 5 documentos CPF/CAS/CPS: 1.380 formas verbatim cosechadas por 5 subagentes en paralelo (2026-12-06), consolidadas en SALIDAS/descubrimiento_consolidado.md. El indice de como el organismo nombra las acciones politicas de los tres poderes en Colombia nace de ese paso cero, no de una taxonomia a priori.",
+  "decisiones_investigador": "2026-12-06: FUERA instrumento_banco (los vehiculos del propio BM se leen aparte: el Banco los reporta el mismo en Excel/DPAD; otra lectura, abre confusion) y FUERA instrumento_internacional (el objeto de estudio es la interferencia en la politica DOMESTICA). Las 10 restantes aprobadas; acto_administrativo restaurada.",
+  "principio": "La extraccion usa SOLO estas 10 categorias amplias. El mapa fino de 23 mecanismos (config/mecanismos_buscados.json) es la capa de DESAMBIGUACION POST-extraccion contra fuentes oficiales. En extraccion se EXCLUYE explicitamente: instrumentos del propio Banco (DPL/TA/RAS/prior actions/Acuerdos de Eficiencia) y tratados internacionales (TLC/OCDE/RCDE).",
   "categorias": [
     {
       "id": "reforma_nombrada",
       "es": "Reforma nombrada (sin numero)",
       "en": "Named reform (unnumbered)",
-      "formas_corpus": "tax reform(s), structural reforms, fiscal reform, pension reform / reforma tributaria, reforma pensional",
-      "censo_muestra": 357,
-      "mapea_fino": "reforma-sin-numero + preocupacion generica cuando nombra una politica concreta",
-      "nota": "EL OBJETO DOMINANTE del genero CPF: el telegrafiado. Cluster CO-REF-{tema} hasta que exista numero."
+      "formas_corpus": "tax reform(s), structural reforms, pension reform / reforma tributaria, reformas de regalías",
+      "censo_muestra": 477,
+      "etapa": "P/N",
+      "nota": "EL OBJETO DOMINANTE del genero CPF: el telegrafiado."
     },
     {
-      "id": "politica_o_plan",
-      "es": "Politica o plan nombrado",
-      "en": "Named policy or plan",
-      "formas_corpus": "National Development Plan, energy transition policy, social policy / Plan Nacional de Desarrollo",
-      "censo_muestra": 291,
-      "mapea_fino": "PND (alias de ley), politicas sectoriales, estrategias",
-      "nota": "Anti-embudo vigente: si el span trae numero de ley (Law 2294 of 2023, National Development Plan) la LEY manda; el plan queda como alias."
+      "id": "ley_nombrada_generica",
+      "es": "Ley nombrada sin numero",
+      "en": "Named law (unnumbered)",
+      "formas_corpus": "Ley de Victimas; ley general de salud; nueva ley de tierras; Housing Law; Banking Law; MiPymes Law; Vaccination Law",
+      "censo_muestra": 15,
+      "etapa": "N",
+      "nota": "NUEVA, descubierta por el tamizaje Fase 0: la etapa N pura (nombrada, sin identidad formal)."
     },
     {
-      "id": "ley",
+      "id": "ley_numerada",
       "es": "Ley numerada",
       "en": "Numbered law",
-      "formas_corpus": "Law 80 of 1993; Law 546 of 1999; Ley 1523",
+      "formas_corpus": "Law 80 of 1993; Law 546 of 1999; Ley 1523; Law 1448",
       "censo_muestra": 22,
-      "mapea_fino": "ordinaria, estatutaria, organica, presupuesto, tratados, acto legislativo",
-      "nota": "El subtipo fino (estatutaria vs organica...) se resuelve DESPUES contra Senado/basedoc, nunca en extraccion."
+      "etapa": "S o anterior",
+      "nota": "El subtipo fino (estatutaria vs ordinaria) se resuelve DESPUES contra Senado/basedoc."
     },
     {
-      "id": "decreto",
+      "id": "decreto_numerado",
       "es": "Decreto numerado",
       "en": "Numbered decree",
-      "formas_corpus": "Decree 1285 of 2016; Decreto 1288",
+      "formas_corpus": "Decree 1285 of 2016; Decreto 1288 de 2018; Decreto 1154 of 1999",
       "censo_muestra": 3,
-      "mapea_fino": "reglamentario, decreto-ley, decreto legislativo, liquidacion presupuestal",
-      "nota": "El subtipo se resuelve despues contra Diario Oficial (el corpus no distingue; el mapa fino tampoco debia hacerlo en caliente)."
+      "etapa": "S o anterior",
+      "nota": "Subtipo (reglamentario/ley/legislativo) se resuelve despues contra Diario Oficial."
     },
     {
       "id": "conpes",
       "es": "Documento CONPES",
       "en": "CONPES document",
-      "formas_corpus": "CONPES 3700; CONPES document No. 4075; CONPES (sin numero)",
-      "censo_muestra": 5,
-      "mapea_fino": "documento CONPES",
-      "nota": "Distintivo y frecuente en el genero; verificacion contra SisCONPES (OCR deforma numeros)."
+      "formas_corpus": "CONPES 3700; CONPES document No. 4075; Conpes (sin numero, x15 en 2024)",
+      "censo_muestra": 15,
+      "etapa": "N/S",
+      "nota": "Via ejecutiva dominante en 2024 (7 numerados: 3819-4129); verificar contra SisCONPES (OCR deforma numeros)."
+    },
+    {
+      "id": "politica_plan_programa",
+      "es": "Politica, plan o programa nombrado",
+      "en": "Named policy, plan or program",
+      "formas_corpus": "National Development Plan / PND (x69 en 2024); Plan Pacifico; catastro multiproposito; 4G; APP (x51); regla fiscal; privatization; fiscal adjustment; Familias en Accion; El Salto Social; decentralization",
+      "censo_muestra": 291,
+      "etapa": "N/S",
+      "nota": "AMPLIADA por el tamizaje: incluye programas y acciones con nombre, no solo politicas formales. Anti-embudo: si el span trae numero de ley, la LEY manda (PND = ley)."
     },
     {
       "id": "proyecto_legislativo",
@@ -56,26 +65,26 @@
       "en": "Bill before Congress",
       "formas_corpus": "bills; Senate Bill 207/05; reform bills to Congress",
       "censo_muestra": 4,
-      "mapea_fino": "proyecto radicado (doble numeracion via SILE)",
-      "nota": "El objeto pre-ley: la etapa R/T del ciclo. El BM casi nunca da el numero de radicacion; se resuelve despues contra SILE."
+      "etapa": "R/T",
+      "nota": "Casi ausente en el genero; el BM casi nunca da el numero de radicacion (se resuelve despues contra SILE)."
     },
     {
       "id": "decision_judicial",
       "es": "Decision judicial",
       "en": "Court ruling/decision",
-      "formas_corpus": "Constitutional Court; reversed by the Constitutional Court; rulings",
+      "formas_corpus": "Constitutional Court (x4 en 2002, como actor politico); 'reversed by the Constitutional Court'; 'normatividad de la Corte Constitucional' (2011)",
       "censo_muestra": 6,
-      "mapea_fino": "sentencias C-/T-/SU-, autos, casacion, unificacion",
-      "nota": "La corte se resuelve por PREFIJO del identificador, nunca por nombre del texto; en el genero CPF aparece como actor/restriccion/riesgo."
+      "etapa": "X/F como riesgo",
+      "nota": "Casi ausente como cita con identificador; aparece como restriccion/riesgo. La corte se resuelve por PREFIJO, nunca por nombre del texto."
     },
     {
       "id": "acto_administrativo",
       "es": "Resolucion o circular",
       "en": "Resolution / circular",
-      "formas_corpus": "Resolution N; circular(s)",
+      "formas_corpus": "Resolutions 51, 52 and 53 of the Council on Economic Social Policy; Resolution 21 of the Central Bank Board; circular(s)",
       "censo_muestra": 3,
-      "mapea_fino": "resoluciones ministeriales/reguladoras, circulares",
-      "nota": "Raro en este genero; terreno clasico de la condicionalidad fina (tarifas) en Program Documents."
+      "etapa": "G",
+      "nota": "Restaurada por decision del investigador: las resoluciones del CONPES/Banco central del CAS 2002 son acciones estatales reales."
     },
     {
       "id": "preocupacion_generica",
@@ -83,7 +92,7 @@
       "en": "Generic concern",
       "formas_corpus": "structural reforms (como agenda); reform agenda; a new decree",
       "censo_muestra": 0,
-      "mapea_fino": "etapa P sin instrumento",
+      "etapa": "P",
       "nota": "Se extrae como preocupacion, no como instrumento; sin politica identificable no hay rastreo."
     }
   ]

@@ -23,6 +23,26 @@ CONPES 3837. Ver `linea_base.json`.
 
 ---
 
+## Paso cero — origen del índice (documentado en el flow del experimento)
+
+Lo PRIMERO que se hizo con la muestra de 5 documentos fue un **tamizaje sin
+cebo**: cinco subagentes en paralelo (uno por documento) leyeron cada texto
+completo y cosecharon **1.380 formas verbatim** — cómo nombra el organismo las
+acciones políticas de los tres poderes en Colombia, en su idioma original, sin
+traducir ni normalizar, sin taxonomía previa. El consolidado
+(`../SALIDAS/descubrimiento_consolidado.md`) fija la evolución del vocabulario
+1997→2024 y las formas del corpus; el método quedó destilado en la skill
+`fase0-formas-instrumentos-doc`.
+
+**Este índice de formas — la constitución del perfil de conceptos — nació de
+ese tamizaje, no de una taxonomía a priori.** Decisiones del investigador al
+cerrar el perfil (2026-12-06): FUERA `instrumento_banco` (los vehículos del
+propio BM se leen aparte — el Banco los reporta él mismo en Excel/DPAD; otra
+lectura, y abre camino a confusiones) y FUERA `instrumento_internacional` (el
+objeto de estudio es la interferencia en la política **doméstica**). El
+experimento — en esta y otras series documentales — corre sobre ese índice
+cerrado.
+
 ## Qué buscamos — dos capas (decisión del investigador: extracción amplia)
 
 **Principio:** la extracción usa SOLO **9 categorías amplias** (decisión
@@ -40,15 +60,22 @@ vocabulario completo: `censo_vocabulario.json` + `linea_base.json`.
 
 | Categoría amplia (extracción) | Cómo aparece en el corpus | Censo | id |
 |---|---|---|---|
-| reforma nombrada (sin número) | tax/pension/health reform; reforma tributaria | 357 | `CO-REF-{tema}` |
-| política o plan nombrado | National Development Plan; energy transition policy | 291 | (alias→ley si trae número) |
+| reforma nombrada (sin número) | tax/pension/health reform; reforma tributaria | 477 | `CO-REF-{tema}` |
+| **ley nombrada sin número** (nueva, del tamizaje) | Ley de Víctimas; Housing Law; Banking Law | 15 | etapa N (→ id al concretarse) |
+| política, plan o programa nombrado | PND ×69; Plan Pazcífico; privatization; fiscal adjustment; catastro multipropósito; APP | 291 | (alias→ley si trae número) |
 | ley numerada | Law 80 of 1993; Ley 1523 | ~22 | `CO-LEY-` |
 | decreto numerado | Decree 1285; Decreto 1288 | 3 | `CO-DEC-` |
-| documento CONPES | CONPES 3700; CONPES document No. X | 5 | `CO-CONPES-` |
+| documento CONPES | CONPES 3700/3950; CONPES (sin número) | 15 | `CO-CONPES-` |
 | proyecto de ley en trámite | bills; Senate Bill 207/05 | 4 | `CO-PROY-` |
 | decisión judicial | Constitutional Court; rulings | 6 | por prefijo C-/T-/SU- |
-| resolución o circular | Resolution N; circular | 3 | `CO-RES-`/`CO-CIRC-` |
+| resolución o circular | Resolutions 51/52/53; circular | 3 | `CO-RES-`/`CO-CIRC-` |
 | preocupación genérica | structural reforms (agenda) | — | etapa P |
+
+**Excluidas por decisión del investigador (2026-12-06):** instrumentos del
+propio Banco (DPL/TA/RAS/prior actions/Acuerdos de Eficiencia — se leen aparte
+vía DPAD) y tratados internacionales (TLC/OCDE/RCDE) — el objeto es la acción
+del Estado colombiano. El prompt perfilado y el cotejador marcan ambos como
+`fuera de ámbito`, medibles como ruido.
 
 Fuente única: `config/categorias_amplias.json` (hoja *CategoriasAmplias* del
 Excel). El mapa fino de 23 sigue vivo — abajo — como capa de desambiguación.
@@ -182,9 +209,39 @@ Esto deja medir: tasa de error por herramienta (A vs B), tasa de acuerdo entre
 herramientas (cobertura relativa de cada una) y la fiabilidad del propio loop
 evaluador.
 
-## La pregunta del emparejador — DECISIÓN PENDIENTE (2A/2B)
+## El reporte final (diseño acordado — hoja «Reporte», una fila por cita)
 
-- **2A (recomendada)**: evaluar SIN emparejador primero; el emparejador queda
+Las dos corridas (OpenNotebook perfilado + langextract sobre el documento
+íntegro) convergen en un solo Excel de revisión:
+
+| # | Columna | Qué lleva |
+|---|---|---|
+| 1 | ID | mencion_id (para devolver tu validación) |
+| 2 | Documento | título + fecha del CPF/CAS/CPS |
+| 3 | Herramienta | `langextract` / `opennotebook` — de cuál corrida viene |
+| 4 | Ley o instrumento nombrado | la forma citada, verbatim, como está escrita |
+| 5 | Instrumento normalizado | id canónico (`CO-LEY-…`) o clúster `CO-REF-{tema}` |
+| 6 | Cita textual | el párrafo verbatim con la mención |
+| 7 | Etapa | P/N/R/T/S/G/F/X |
+| 8 | Rol BM | preocupación / recomendación / condicionalidad |
+| 9 | Gate determinista | offsets verificados contra la fuente |
+| 10 | Evaluación LLM auditor | ok / revisar |
+| 11 | Comentario del auditor | su justificación en ≤20 palabras |
+| 12 | **VERIFICACIÓN INVESTIGADOR** | **vacía — SÍ/NO, tu mano** |
+
+**Tasas (en dos momentos):** (a) *TasasHerramientas* — según el auditor LLM,
+por corrida; (b) cuando devuelves tus SÍ/NO (CSV con `mencion_id,
+verificacion`), el script con `--validaciones` produce *TasasInvestigador*:
+**éxito / error / omisión estimada por herramienta** (omisión ≈ citas que TÚ
+validaste en la otra corrida y que esta no encontró) y el **acuerdo del propio
+evaluador LLM contra tu veredicción** — la medida de si el loop de evaluación
+sirve. Tres capas evaluadas: OpenNotebook, langextract y el LLM auditor.
+
+
+
+## La pregunta del emparejador — RESUELTA: 2A (elección del investigador)
+
+- **2A (elegida)**: evaluar SIN emparejador primero; el emparejador queda
   como capa de REPORTING después del experimento — mayormente determinística
   (mismo `instrumento_id` canónico + documento + proximidad de offsets), con
   capa semántica solo para reformas sin número y umbrales de fusión ya
