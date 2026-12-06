@@ -203,8 +203,8 @@ otra; todas leen la fuente completa):
   ANOTA las correspondencias evidentes (mismo mecanismo, mismo párrafo) sin
   fusionar — eso da la tasa de acuerdo entre herramientas como métrica extra.
 - **Capa del investigador**: el Excel lleva la columna
-  `evaluacion investigador` vacía — cada cita termina con DOS evaluaciones:
-  la del LLM y la tuya.
+  `VERIFICACION INVESTIGADOR (SI/NO/NO_SABE)` vacía — cada cita termina con
+  DOS evaluaciones en la MISMA escala de tres opciones: la del LLM y la tuya.
 
 Esto deja medir: tasa de error por herramienta (A vs B), tasa de acuerdo entre
 herramientas (cobertura relativa de cada una) y la fiabilidad del propio loop
@@ -227,15 +227,18 @@ Las dos corridas (OpenNotebook perfilado + langextract sobre el documento
 | 8 | Rol BM | preocupación / recomendación / condicionalidad |
 | 9 | Gate determinista | offsets verificados contra la fuente |
 | 10 | **Evaluación LLM auditor** | **SÍ / NO / NO_SABE — únicamente el veredicto, sin más texto** |
-| 11 | **VERIFICACIÓN INVESTIGADOR** | **vacía — SÍ/NO, tu mano** |
+| 11 | **VERIFICACIÓN INVESTIGADOR** | **vacía — SÍ / NO / NO_SABE, tu mano** |
 
 **Tasas (en dos momentos):** (a) *TasasHerramientas* — según el auditor LLM,
-por corrida; (b) cuando devuelves tus SÍ/NO (CSV con `mencion_id,
-verificacion`), el script con `--validaciones` produce *TasasInvestigador*:
-**éxito / error / omisión estimada por herramienta** (omisión ≈ citas que TÚ
-validaste en la otra corrida y que esta no encontró) y el **acuerdo del propio
-evaluador LLM contra tu veredicción** — la medida de si el loop de evaluación
-sirve. Tres capas evaluadas: OpenNotebook, langextract y el LLM auditor.
+por corrida; (b) cuando devuelves tus **SÍ / NO / NO_SABE** (CSV con
+`mencion_id, verificacion`), el script con `--validaciones` produce
+*TasasInvestigador*: **éxito / error / omisión estimada por herramienta**
+(omisión ≈ citas con tu SÍ en la otra corrida que esta no encontró), tu
+**abstención reportada aparte** (tu NO_SABE no cuenta como error: se excluye
+del estándar de oro) y el **acuerdo del evaluador LLM contra tu veredicción**
+con las abstenciones de ambos lados excluidas — la medida de si el loop de
+evaluación sirve. Tres capas evaluadas: OpenNotebook, langextract y el LLM
+auditor, todas con la misma escala de tres opciones.
 
 
 

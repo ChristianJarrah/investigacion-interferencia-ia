@@ -68,7 +68,7 @@ def main() -> int:
     ap.add_argument("--categorias", default="config/categorias_amplias.json", type=Path)
     ap.add_argument("--mecanismos", default="config/mecanismos_buscados.json", type=Path)
     ap.add_argument("--linea-base", default="docs/experimento-cpf/linea_base.json", type=Path)
-    ap.add_argument("--validaciones", default=None, type=Path, help="CSV del investigador: mencion_id,verificacion")
+    ap.add_argument("--validaciones", default=None, type=Path, help="CSV del investigador: mencion_id,verificacion (SI / NO / NO_SABE)")
     ap.add_argument("--out", default="../SALIDAS/reporte_muestra_cpf.xlsx", type=Path)
     args = ap.parse_args()
 
@@ -106,9 +106,9 @@ def main() -> int:
                 "Rol BM": m.get("rol_mencion"),
                 "Gate determinista": "ok" if m.get("verificada_offset") else "revisar",
                 "Evaluacion LLM auditor": (str(v.get("veredicto") or "pendiente")).upper() if v else "pendiente",
-                "VERIFICACION INVESTIGADOR": "",
+                "VERIFICACION INVESTIGADOR (SI/NO/NO_SABE)": "",
             })
-    # ---- filas de OpenNotebook (RAG perfilado) ----
+        # ---- filas de OpenNotebook (RAG perfilado) ----
     for v in items_on:
         doc_id = v.get("doc_id_localizado")
         d = docs.get(doc_id, {})
@@ -123,7 +123,7 @@ def main() -> int:
             "Rol BM": v.get("rol_mencion"),
             "Gate determinista": "localizada" if v.get("contexto_recuperado") else "no localizada en fuente",
             "Evaluacion LLM auditor": (str(v.get("veredicto") or "pendiente")).upper() if v else "pendiente",
-            "VERIFICACION INVESTIGADOR": "",
+            "VERIFICACION INVESTIGADOR (SI/NO/NO_SABE)": "",
         })
 
     # ---- tasas del investigador (cuando devuelve validaciones) ----
@@ -133,55 +133,62 @@ def main() -> int:
         with open(args.validaciones, encoding="utf-8-sig") as fh:
             for row in csv.DictReader(fh):
                 mid = (row.get("mencion_id") or row.get("mencion_id ") or "").strip()
-                verif = (row.get("verificacion") or row.get("VERIFICACION INVESTIGADOR") or "").strip().upper()
-                if mid:
-                    valid[mid] = "SI" in verif
+                verif = (row.get("verificacion") or row.get("VERIFICACION INVESTIGADOR (SI/NO/NO_SABE)") or "").strip().upper()
+                if not mid:
+                    continue
+                if "NO_SABE" in verif or "NO SABE" in verif or verif in ("NS", "?"):
+                    valid[mid] = "NO_SABE"
+                elif "SI" in verif:
+                    valid[mid] = "SI"
+                elif "NO" in verif:
+                    valid[mid] = "NO"
         pares = {(c.get("langextract"), c.get("opennotebook")) for c in correspondencias}
-        conteo = defaultdict(lambda: {"validadas": 0, "si": 0, "no": 0})
-        # reconstruir mids: recorremos veredictos directamente
+        conteo = defaultdict(lambda: {"si": 0, "no": 0, "no_sabe": 0})
         for v in cotejo.get("veredictos", []):
             mid = v.get("mencion_id")
             if mid in valid:
                 h = v.get("herramienta")
-                conteo[h]["validadas"] += 1
-                if valid[mid]:
-                    conteo[h]["si"] += 1
-                else:
-                    conteo[h]["no"] += 1
+                conteo[h][valid[mid]] += 1
         # omision aproximada por cruce: citas validadas por el investigador
         # en una herramienta sin par anotado en la otra
         for h, otro in (("langextract", "opennotebook"), ("opennotebook", "langextract")):
             con_par = {c[h] for c in correspondencias}
             omisos = sum(1 for v in cotejo.get("veredictos", [])
                          if v.get("herramienta") == h and v.get("mencion_id") in valid
-                         and valid[v.get("mencion_id")] and v.get("mencion_id") not in con_par)
+                         and valid[v.get("mencion_id")] == "SI" and v.get("mencion_id") not in con_par)
             c_ = conteo[h]
-            if c_["validadas"]:
+            pron = c_["si"] + c_["no"]
+            if pron:
                 tasas_inv.append({
-                    "herramienta": h, "validadas": c_["validadas"],
+                    "herramienta": h, "validadas (pronunciadas)": pron,
                     "exito (SI)": c_["si"], "error (NO)": c_["no"],
-                    "pct_exito": f"{100*c_['si']//c_['validadas']}%",
+                    "pct_exito": f"{100*c_['si']//pron}%",
+                    "abstencion NO_SABE": c_["no_sabe"],
                     "omision estimada (valida en la otra, sin par aqui)": omisos,
                 })
         # acuerdo del evaluador LLM contra el investigador (mide si el loop sirve)
-        acierto, total, abstencion = 0, 0, 0
+        acierto, total, abst_llm, abst_inv = 0, 0, 0, 0
         for v in cotejo.get("veredictos", []):
             mid = v.get("mencion_id")
             if mid in valid:
                 verd = str(v.get("veredicto") or "").upper()
+                suyo = valid[mid]  # "SI" | "NO" | "NO_SABE"
+                if suyo == "NO_SABE":
+                    abst_inv += 1
+                    continue
                 if verd == "NO_SABE":
-                    abstencion += 1
+                    abst_llm += 1
                     continue
                 total += 1
-                if verd.startswith("SI") == valid[mid]:
+                if verd.startswith("SI") == (suyo == "SI"):
                     acierto += 1
         if total:
             tasas_inv.append({
                 "herramienta": "EVALUADOR LLM (loop)", "validadas": total,
                 "exito (SI)": acierto, "error (NO)": total - acierto,
                 "pct_exito": f"{100*acierto//total}%",
-                "abstencion NO_SABE": abstencion,
-                "omision estimada (valida en la otra, sin par aqui)": "acuerdo contra tu verediccion (NO_SABE excluido)",
+                "abstencion NO_SABE": f"LLM {abst_llm} / investigador {abst_inv}",
+                "omision estimada (valida en la otra, sin par aqui)": "acuerdo contra tu verediccion (abstenciones excluidas)",
             })
 
     cat_rows, mec_rows, base_rows = [], [], []
@@ -206,7 +213,7 @@ def main() -> int:
     wb = Workbook()
     wb.remove(wb.active)
     hoja(wb, "Reporte", filas, [16, 40, 13, 34, 20, 70, 10, 13, 15, 16, 24],
-         "REVISION DEL INVESTIGADOR — dos corridas (opennotebook perfilado + langextract) sobre los 5 CPF/CAS/CPS; la ultima columna es TU verificacion SI/NO")
+         "REVISION DEL INVESTIGADOR — dos corridas sobre los 5 CPF/CAS/CPS; la ultima columna es TU verificacion: SI / NO / NO_SABE")
     hoja(wb, "TasasHerramientas", tasas, [14, 12, 10, 12, 10, 12, 40],
          "Cotejo 1A (sin emparejador): tasas por herramienta segun el auditor LLM")
     if tasas_inv:
