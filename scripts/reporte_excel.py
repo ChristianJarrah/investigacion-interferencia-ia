@@ -97,7 +97,7 @@ def main() -> int:
         cotejo = data
         tasas = data.get("tasas", [])
         correspondencias = data.get("correspondencias", [])
-    ver_lex = {v.get("mencion_id"): v for v in cotejo.get("veredictos", []) if v.get("herramienta") == "langextract"}
+    ver_lex = {v.get("mencion_id"): v for v in cotejo.get("veredictos", []) if v.get("herramienta") != "opennotebook"}
     items_on = [v for v in cotejo.get("veredictos", []) if v.get("herramienta") == "opennotebook"]
 
     filas = []
@@ -107,12 +107,13 @@ def main() -> int:
         if not ruta_ext.exists():
             continue
         ext = json.loads(ruta_ext.read_text(encoding="utf-8"))
+        herramienta = ext.get("herramienta", "langextract")
         for m in ext.get("menciones", []):
             v = ver_lex.get(m.get("mencion_id"), {})
             filas.append({
                 "ID": m.get("mencion_id"),
                 "Documento": f"{doc.get('titulo')} ({doc.get('fecha_documento')})",
-                "Herramienta": "langextract",
+                "Herramienta": herramienta,
                 "Ley o instrumento nombrado (forma citada)": str(m.get("forma_cita_original"))[:70],
                 "Instrumento normalizado": m.get("instrumento_id") or m.get("cluster_ref_id") or "(sin id)",
                 "Cita textual": str(m.get("cita_verbatim"))[:600],
