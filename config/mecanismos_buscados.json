@@ -1,0 +1,214 @@
+{
+  "version": 1,
+  "fecha": "2026-12-05",
+  "fuente": "skill instrumentos-poder-colombia (references/mapa-ramas.md) y taxonomia del repo",
+  "mecanismos": [
+    {
+      "rama": "ejecutiva",
+      "instrumento_es": "Decreto reglamentario",
+      "instrumento_en": "Regulatory decree",
+      "cita_es": "Decreto 895 de 2022",
+      "cita_en": "Decree No. 895 of 2022, published in the Official Gazette on May 31, 2022",
+      "id": "CO-DEC-{n}-{año}",
+      "nota": "art. 189.11 CN; desarrolla ley sin crear derecho nuevo"
+    },
+    {
+      "rama": "ejecutiva",
+      "instrumento_es": "Decreto-ley",
+      "instrumento_en": "Decree-Law",
+      "cita_es": "Decreto-ley 111 de 1996 (Estatuto Organico de Presupuesto)",
+      "cita_en": "Decree-Law 870 of 2017; a veces citado solo como Decree 111 of 1996",
+      "id": "CO-DEC-LEY-{n}-{año}",
+      "nota": "art. 150.10 CN; fuerza de ley por habilitacion expresa del Congreso"
+    },
+    {
+      "rama": "ejecutiva",
+      "instrumento_es": "Decreto legislativo (estado de excepcion)",
+      "instrumento_en": "Legislative decree / emergency decree",
+      "cita_es": "Decreto Legislativo 417 de 2020 (emergencia COVID-19)",
+      "cita_en": "emergency decrees 517 and 528; state of emergency; economic emergency decree",
+      "id": "CO-DEC-LEG-{n}-{año}",
+      "nota": "arts. 212-215 CN; revision previa y automatica de la Corte Constitucional"
+    },
+    {
+      "rama": "ejecutiva",
+      "instrumento_es": "Resolucion ministerial o de regulacion",
+      "instrumento_en": "Ministry / regulatory resolution",
+      "cita_es": "Resolucion 1234 de 2020 del Ministerio de Ambiente; CREG Resolution 070",
+      "cita_en": "Ministry of Environment Resolution...; CREG resolution",
+      "id": "CO-RES-{n}-{año}",
+      "nota": "actos administrativos generales; terreno de la condicionalidad fina (tarifas)"
+    },
+    {
+      "rama": "ejecutiva",
+      "instrumento_es": "Circular administrativa",
+      "instrumento_en": "Superintendency / ministry circular",
+      "cita_es": "Circular Externa 100 de 2020 (Superintendencia Financiera)",
+      "cita_en": "Superintendency circular",
+      "id": "CO-CIRC-{n}-{año}",
+      "nota": "no son normas; disciplinan el mercado (reglamentacion fina)"
+    },
+    {
+      "rama": "ejecutiva",
+      "instrumento_es": "Documento CONPES",
+      "instrumento_en": "CONPES document",
+      "cita_es": "Documento CONPES 4075 de 2022 (transicion energetica)",
+      "cita_en": "CONPES document No. 4075 dated March 29, 2022; CONPES 4023",
+      "id": "CO-CONPES-{n}",
+      "nota": "no son normas: politica acordada; el BM los exige ANTES de exigir leyes; verificar numero contra SisCONPES (el OCR deforma: 39947 por 3947)"
+    },
+    {
+      "rama": "ejecutiva",
+      "instrumento_es": "Decreto de liquidacion del presupuesto",
+      "instrumento_en": "Annual budget decree",
+      "cita_es": "Decreto de liquidacion del presupuesto anual",
+      "cita_en": "the annual budget decree",
+      "id": "CO-DEC-{n}-{año}",
+      "nota": "el BM lo cita como evidencia presupuestal (annual budget, x13 en corpus)"
+    },
+    {
+      "rama": "ejecutiva",
+      "instrumento_es": "Plan Nacional de Desarrollo (alias de LEY)",
+      "instrumento_en": "National Development Plan",
+      "cita_es": "Plan Nacional de Desarrollo = Ley 2294 de 2023 / Ley 1955 de 2019",
+      "cita_en": "the National Development Plan; Law 2294 of 2023, National Development Plan",
+      "id": "CO-LEY-{n}-{año}",
+      "nota": "REGLA ANTI-EMBUDO: es formalmente ley; PND queda como alias, nunca instrumento aparte"
+    },
+    {
+      "rama": "legislativa",
+      "instrumento_es": "Proyecto de ley radicado (sin numero de ley aun)",
+      "instrumento_en": "Bill (submitted to Congress)",
+      "cita_es": "proyecto 207/05; PL 123-2023C (doble numeracion Camara/Senado)",
+      "cita_en": "Senate Bill 207/05; a pension reform bill; bills to Congress, which remain under discussion",
+      "id": "CO-PROY-{n}-{año}",
+      "nota": "el numero definitivo SOLO existe en la sancion; resolver radicacion contra SILE/Gaceta"
+    },
+    {
+      "rama": "legislativa",
+      "instrumento_es": "Ley ordinaria",
+      "instrumento_en": "Law (ordinary)",
+      "cita_es": "Ley 100 de 1993; Ley 1955 de 2019 (PND); Ley 2169 de 2021 (carbono)",
+      "cita_en": "Law 100 of 1993; Law 1955 of 2019; Law 2169 of 2021",
+      "id": "CO-LEY-{n}-{año}",
+      "nota": "art. 150.1 CN; mayoria simple; el nucleo del corpus numerado"
+    },
+    {
+      "rama": "legislativa",
+      "instrumento_es": "Ley estatutaria",
+      "instrumento_en": "Statutory law",
+      "cita_es": "Ley 270 de 1996 (estatutaria de la administracion de justicia)",
+      "cita_en": "statutory law",
+      "id": "CO-LEY-{n}-{año}",
+      "nota": "art. 152 CN; control previo automatico de la Corte; dos periodos de sesiones"
+    },
+    {
+      "rama": "legislativa",
+      "instrumento_es": "Ley organica / ley marco",
+      "instrumento_en": "Organic / framework law",
+      "cita_es": "Ley 152 de 1994 (organica de planeacion)",
+      "cita_en": "organic budget law; framework law",
+      "id": "CO-LEY-{n}-{año}",
+      "nota": "art. 151 CN; estructura del Estado y presupuesto; ojo: la 'organica de presupuesto' es el Decreto-ley 111 de 1996"
+    },
+    {
+      "rama": "legislativa",
+      "instrumento_es": "Ley anual de presupuesto",
+      "instrumento_en": "Annual budget law",
+      "cita_es": "Ley de apropiaciones / Presupuesto General de la Nacion",
+      "cita_en": "the annual budget law",
+      "id": "CO-LEY-{n}-{año}",
+      "nota": "art. 313 CN; inicia en Camara; modificacion restringida"
+    },
+    {
+      "rama": "legislativa",
+      "instrumento_es": "Ley de aprobacion de tratados y prestamos",
+      "instrumento_en": "Loan/treaty approval law",
+      "cita_es": "Ley que aprueba el convenio de prestamo",
+      "cita_en": "the loan agreement approved by Congress",
+      "id": "CO-LEY-{n}-{año}",
+      "nota": "art. 150.16 CN; EL PROPIO PRESTAMO DEL BM PASA POR AQUI"
+    },
+    {
+      "rama": "legislativa",
+      "instrumento_es": "Acto legislativo (reforma constitucional)",
+      "instrumento_en": "Legislative act / constitutional amendment",
+      "cita_es": "Acto Legislativo 01 de 2016 (fast-track de paz); AL 03 de 2025 (pensiones)",
+      "cita_en": "legislative act; constitutional amendment",
+      "id": "CO-AL-{n}-{año}",
+      "nota": "arts. 374-377 CN; dos vueltas en periodos separados"
+    },
+    {
+      "rama": "legislativa",
+      "instrumento_es": "Referendo por reforma",
+      "instrumento_en": "Referendum",
+      "cita_es": "referendo por reforma politica",
+      "cita_en": "referendum",
+      "id": "(manual)",
+      "nota": "art. 378 CN"
+    },
+    {
+      "rama": "legislativa",
+      "instrumento_es": "Constitucion Politica",
+      "instrumento_en": "Political Constitution",
+      "cita_es": "Constitucion Politica de 1991",
+      "cita_en": "the 1991 Political Constitution; Political Constitution of July 4, 1991",
+      "id": "CO-CONST-1991",
+      "nota": "asamblea constituyente 1991; la forma dominante del corpus es 'Political Constitution'"
+    },
+    {
+      "rama": "judicial",
+      "instrumento_es": "Sentencia de constitucionalidad (C-)",
+      "instrumento_en": "Constitutional Court ruling",
+      "cita_es": "Sentencia C-461 de 2008",
+      "cita_en": "Constitutional Court ruling C-461 of 2008; [corpus] Supreme Court (C-461 2008) - mala atribucion del texto",
+      "id": "CO-SENT-C-{n}-{año}",
+      "nota": "la corte se resuelve por el PREFIJO del identificador, nunca por el nombre que da el corpus"
+    },
+    {
+      "rama": "judicial",
+      "instrumento_es": "Sentencia de tutela (T- / SU-)",
+      "instrumento_en": "Tutela ruling",
+      "cita_es": "Sentencia T-025 de 2004; SU-XXX (unificacion)",
+      "cita_en": "Constitutional Court ruling T-025",
+      "id": "CO-SENT-T-{n}-{año}",
+      "nota": "tutela y unificacion; prefijo T-/SU- = Corte Constitucional"
+    },
+    {
+      "rama": "judicial",
+      "instrumento_es": "Auto (seguimiento/interlocutorio)",
+      "instrumento_en": "Follow-up order",
+      "cita_es": "Auto 092 de 2008 (seguimiento T-025)",
+      "cita_en": "follow-up order",
+      "id": "CO-AUTO-{n}-{año}",
+      "nota": "ordenes interlocutorias y de seguimiento"
+    },
+    {
+      "rama": "judicial",
+      "instrumento_es": "Casacion / unificacion (CSJ, Consejo de Estado)",
+      "instrumento_en": "Cassation / unification ruling",
+      "cita_es": "unificacion de jurisprudencia del Consejo de Estado",
+      "cita_en": "Council of State",
+      "id": "(texto sin id)",
+      "nota": "sin identificador se registra como texto, NUNCA se inventa la corte"
+    },
+    {
+      "rama": "pre-emergente",
+      "instrumento_es": "Reforma nombrada SIN numero",
+      "instrumento_en": "Named reform (unnumbered)",
+      "cita_es": "reforma pensional; reforma tributaria; reforma del sistema de salud",
+      "cita_en": "pension reform; tax reform; health reform; labor reform",
+      "id": "CO-REF-{tema}",
+      "nota": "EL CORAZON DEL PROYECTO: el telegrafiado previo a la ley; cluster tematico hasta que exista numero"
+    },
+    {
+      "rama": "pre-emergente",
+      "instrumento_es": "Preocupacion generica (sin politica identificable)",
+      "instrumento_en": "Generic concern",
+      "cita_es": "una ley de...; reforma estructural",
+      "cita_en": "a new decree; structural reforms; reform agenda",
+      "id": "(etapa P, sin instrumento)",
+      "nota": "se extrae como preocupacion, no como instrumento; sin politica no hay rastreo"
+    }
+  ]
+}

@@ -1,27 +1,37 @@
 #!/usr/bin/env python3
-"""Experimento CPF — pata 3: re-verificacion LLM estructurada de las evidencias.
+"""Experimento CPF — cotejador evaluador (pata 3, decision 1A del investigador).
 
-Corre en el HOST con la key del usuario (deepseek-flash). Por cada mencion
-extraida por extractor_v2.py, envia la cita + su contexto textual al modelo y
-pide un veredicto estructurado: la cita es fiel, la etapa y el rol son
-correctos. Salida: data/processed/reverificacion_llm.json.
+Evalua INDEPENDIENTEMENTE las citas de cada herramienta contra la fuente:
+- langextract (pasada B): data/processed/extracciones/<doc>.json
+- OpenNotebook (pasada A): ../SALIDAS/opennotebook_muestra_cpf.md
+  (la respuesta RAG se convierte en items con UNA llamada estructurada)
 
-Uso:
-    DEEPSEEK_API_KEY=... python scripts/reverificar_llm.py \
-        --corpus data/manifest/corpus_cpf.json
+Decision 1A: SIN emparejador. Por cada cita: veredicto {cita_fiel,
+clasificacion_correcta, tipo_correcto, comentario} contra su contexto real.
+Las correspondencias EVIDENTES se ANOTAN sin fusionar (mismo documento +
+offsets cercanos, o mismo id canonico) — eso da la tasa de acuerdo entre
+herramientas. Salida: data/processed/cotejo.json (veredictos + tasas por
+herramienta + correspondencias anotadas).
+
+Uso (HOST, con key — nunca se pide por chat):
+    DEEPSEEK_API_KEY=*** python scripts/reverificar_llm.py \
+        --opennotebook ../SALIDAS/opennotebook_muestra_cpf.md
 """
 import argparse
 import json
 import os
 import re
+import sys
 import urllib.request
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 API = "https://api.deepseek.com/chat/completions"
 MODELO = "deepseek-flash"   # V4.1-Flash (thinking desactivado por defecto)
 
-PROMPT = """Eres un auditor de extraccion. Se te da UNA mencion extraida de un
-documento del Banco Mundial junto con su contexto textual real. Verifica:
+PROMPT_AUDITORIA = """Eres un auditor de extraccion. Se te da UNA cita extraida
+de un documento del Banco Mundial junto con su contexto textual real. Verifica:
 1. cita_fiel: la cita aparece literalmente (tolerando espacios) en el contexto.
 2. clasificacion_correcta: la etapa y el rol asignados son coherentes con el
    contexto (etapas: P preocupacion / N nombrada sin numero / R proyecto
@@ -38,8 +48,21 @@ CONTEXTO DEL DOCUMENTO (doc {doc_id}, fecha {fecha}):
 ---
 {contexto}
 ---
-MENCION EXTRAIDA: tipo={tipo} nombre={nombre} etapa={etapa} rol={rol}
+CITA EVALUADA: tipo={tipo} nombre={nombre} etapa={etapa} rol={rol}
 CITA: {cita}
+"""
+
+PROMPT_ITEMS = """Convierte la siguiente respuesta de OpenNotebook en una lista
+JSON de menciones extraidas. Cada item: {"documento": titulo o fecha del
+documento fuente si la respuesta lo indica (o null), "mecanismo": el tipo de
+mecanismo nombrado, "cita": la cita textual EXACTA como aparece en la respuesta
+(sin acortar, sin corregir), "rol": preocupacion/recomendacion/condicionalidad
+si la respuesta lo indica (o null), "etapa": null}. Si un mecanismo aparece sin
+cita textual, usa "cita": null. Responde SOLO JSON: {"items": [...]}
+
+RESPUESTA DE OPENNOTEBOOK:
+---
+{respuesta}
 """
 
 
@@ -53,59 +76,185 @@ def llamar(texto: str) -> dict:
     req = urllib.request.Request(API, data=body, method="POST")
     req.add_header("Content-Type", "application/json")
     req.add_header("Authorization", f"Bearer {os.environ['DEEPSEEK_API_KEY']}")
-    with urllib.request.urlopen(req, timeout=120) as resp:
+    with urllib.request.urlopen(req, timeout=180) as resp:
         out = json.loads(resp.read().decode())
     return json.loads(out["choices"][0]["message"]["content"])
 
 
+def _norm(s: str) -> str:
+    return re.sub(r"\s+", " ", s)
+
+
 def contexto_alrededor(texto: str, cita: str, ancho: int = 700) -> str | None:
-    norm = re.sub(r"\s+", " ", texto)
-    cita_n = re.sub(r"\s+", " ", cita).strip()
-    i = norm.find(cita_n[:80])
-    if i < 0:
-        i = norm.find(cita_n[:40])
-    if i < 0:
-        return None
-    return norm[max(0, i - ancho // 2): i + ancho // 2 + len(cita_n)]
+    norm = _norm(texto)
+    cita_n = _norm(cita).strip()
+    for probe in (cita_n[:120], cita_n[:80], cita_n[:40]):
+        i = norm.find(probe)
+        if i >= 0:
+            return norm[max(0, i - ancho // 2): i + ancho // 2 + len(probe)]
+    return None
+
+
+def localizar(textos: dict, cita: str) -> tuple[str | None, int | None]:
+    """En qué documento y offset cae la cita (determinista)."""
+    if not cita:
+        return None, None
+    for doc_id, texto in textos.items():
+        n = _norm(texto)
+        for probe in (_norm(cita)[:120], _norm(cita)[:80], _norm(cita)[:40]):
+            i = n.find(probe)
+            if i >= 0:
+                return doc_id, i
+    return None, None
+
+
+def evaluar(textos: dict, doc_id, fecha, tipo, nombre, etapa, rol, cita):
+    doc_id_efectivo = doc_id
+    ctx = None
+    if doc_id_efectivo and doc_id_efectivo in textos:
+        ctx = contexto_alrededor(textos[doc_id_efectivo], cita)
+    if ctx is None and cita:
+        doc_id_efectivo, offset = localizar(textos, cita)
+        if doc_id_efectivo:
+            ctx = contexto_alrededor(textos[doc_id_efectivo], cita)
+    v = llamar(PROMPT_AUDITORIA.format(
+        doc_id=doc_id_efectivo or "(no localizado)", fecha=fecha or "(s/d)",
+        contexto=ctx or "(contexto no recuperado)",
+        tipo=tipo or "", nombre=str(nombre or "")[:120],
+        etapa=etapa or "", rol=rol or "", cita=str(cita or "")[:600]))
+    v.update({"doc_id_localizado": doc_id_efectivo, "contexto_recuperado": ctx is not None})
+    return v
 
 
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--corpus", default="data/manifest/corpus_cpf.json", type=Path)
     ap.add_argument("--extracciones", default="data/processed/extracciones", type=Path)
+    ap.add_argument("--opennotebook", default="../SALIDAS/opennotebook_muestra_cpf.md", type=Path)
     ap.add_argument("--raw-dir", default="data/raw", type=Path)
-    ap.add_argument("--out", default="data/processed/reverificacion_llm.json", type=Path)
+    ap.add_argument("--out", default="data/processed/cotejo.json", type=Path)
     args = ap.parse_args()
     if not os.environ.get("DEEPSEEK_API_KEY"):
-        raise SystemExit("ERROR: falta DEEPSEEK_API_KEY (nunca se pide por chat; exportala en tu host)")
+        raise SystemExit("ERROR: falta DEEPSEEK_API_KEY (exportala en tu host; nunca se pide por chat)")
 
     corpus = json.loads(args.corpus.read_text(encoding="utf-8"))
-    veredictos = []
+    textos = {d["doc_id"]: (args.raw_dir / d["ruta_relativa"]).read_text(encoding="utf-8", errors="ignore")
+              for d in corpus["documentos"]}
+
+    veredictos, ubicaciones = [], {}
+
+    # ---- Pasada B: langextract ----
+    menciones_lex = []
     for doc in corpus["documentos"]:
         ruta_ext = args.extracciones / f"{doc['doc_id']}.json"
         if not ruta_ext.exists():
-            print(f"sin extraccion: {doc['doc_id']} (corre antes extractor_v2.py)")
+            print(f"sin extraccion langextract: {doc['doc_id']}")
             continue
         ext = json.loads(ruta_ext.read_text(encoding="utf-8"))
-        texto = (args.raw_dir / doc["ruta_relativa"]).read_text(encoding="utf-8", errors="ignore")
-        menciones = ext.get("menciones") or ext.get("extracciones") or []
-        for m in menciones:
-            ctx = contexto_alrededor(texto, m.get("cita_verbatim") or m.get("evidencia_textual") or "")
-            v = llamar(PROMPT.format(
-                doc_id=doc["doc_id"], fecha=doc.get("fecha_documento"),
-                contexto=ctx or "(contexto no recuperado)",
-                tipo=m.get("tipo_instrumento") or m.get("tipo") or "",
-                nombre=str(m.get("forma_cita_original") or m.get("nombre_referenciado") or "")[:120],
-                etapa=m.get("etapa") or "", rol=m.get("rol") or "",
-                cita=str(m.get("cita_verbatim") or m.get("evidencia_textual") or "")[:600]))
-            v.update({"doc_id": doc["doc_id"], "mencion_id": m.get("mencion_id"), "contexto_recuperado": ctx is not None})
+        for m in ext.get("menciones", []):
+            menciones_lex.append((doc, m))
+            v = evaluar(textos, doc["doc_id"], doc.get("fecha_documento"),
+                        m.get("tipo_instrumento") or "mecanismo",
+                        m.get("forma_cita_original"), m.get("etapa_mencionada"),
+                        m.get("rol_mencion"), m.get("cita_verbatim"))
+            v.update({"herramienta": "langextract", "mencion_id": m.get("mencion_id"),
+                      "instrumento_id": m.get("instrumento_id"), "cluster_ref_id": m.get("cluster_ref_id")})
             veredictos.append(v)
-            print(f"  {m.get('mencion_id')}: fiel={v.get('cita_fiel')} clasif={v.get('clasificacion_correcta')} tipo={v.get('tipo_correcto')}")
+            print(f"  [langextract] {m.get('mencion_id')}: fiel={v.get('cita_fiel')} clasif={v.get('clasificacion_correcta')} tipo={v.get('tipo_correcto')}")
+            _, off = localizar({doc["doc_id"]: textos[doc["doc_id"]]}, m.get("cita_verbatim") or "")
+            ubicaciones[m.get("mencion_id")] = (doc["doc_id"], off)
+
+    # ---- Pasada A: OpenNotebook ----
+    items_on = []
+    if args.opennotebook.exists():
+        respuesta = args.opennotebook.read_text(encoding="utf-8", errors="ignore")
+        # quita el encabezado del archivo (query + separadores) para no confundir
+        cuerpo = re.sub(r"^# .*\n\n_query:_ .*\n\n", "", respuesta, count=1, flags=re.S)
+        try:
+            items_on = llamar(PROMPT_ITEMS.format(respuesta=cuerpo[:100_000])).get("items", [])
+        except Exception as e:
+            print(f"no se pudieron parsear los items de OpenNotebook: {e}")
+    else:
+        print(f"sin respuesta de OpenNotebook ({args.opennotebook}) — se evalua solo langextract")
+
+    for i, it in enumerate(items_on, start=1):
+        mid = f"ON-{i:04d}"
+        doc_id_loc, offset = localizar(textos, it.get("cita") or "")
+        ubicaciones[mid] = (doc_id_loc, offset)
+        v = evaluar(textos, doc_id_loc, None, it.get("mecanismo"), it.get("cita"),
+                    it.get("etapa"), it.get("rol"), it.get("cita"))
+        v.update({"herramienta": "opennotebook", "mencion_id": mid})
+        veredictos.append(v)
+        print(f"  [opennotebook] {mid}: fiel={v.get('cita_fiel')} clasif={v.get('clasificacion_correcta')} tipo={v.get('tipo_correcto')}")
+
+    # ---- Correspondencias ANOTADAS (deterministas, sin fusionar) ----
+    correspondencias = []
+    try:
+        from canonicalizador import canonizar
+        def _id_de(cita):
+            try:
+                c = canonizar(cita or "")
+                return (c or {}).get("instrumento_id")
+            except Exception:
+                return None
+    except Exception:
+        canonizar = None
+        _id_de = lambda c: None
+
+    for (doc, m) in menciones_lex:
+        for i, it in enumerate(items_on, start=1):
+            mid = f"ON-{i:04d}"
+            doc_on, off_on = ubicaciones.get(mid, (None, None))
+            doc_lex, off_lex = ubicaciones.get(m.get("mencion_id"), (None, None))
+            tipo = None
+            if doc_on and doc_on == doc_lex and off_on is not None and off_lex is not None and abs(off_on - off_lex) <= 400:
+                tipo = "offset-proximo"
+            elif canonizar and _id_de(m.get("forma_cita_original")) and _id_de(m.get("forma_cita_original")) == _id_de(it.get("cita")):
+                tipo = "id-canonico"
+            if tipo:
+                correspondencias.append({"langextract": m.get("mencion_id"), "opennotebook": mid, "tipo": tipo})
+
+    # ---- Tasas por herramienta (decision 1A: sin emparejador) ----
+    tasas = []
+    for herramienta in ("langextract", "opennotebook"):
+        vs = [v for v in veredictos if v.get("herramienta") == herramienta]
+        if not vs:
+            continue
+        n = len(vs)
+        f = sum(1 for v in vs if v.get("cita_fiel"))
+        c = sum(1 for v in vs if v.get("clasificacion_correcta"))
+        t = sum(1 for v in vs if v.get("tipo_correcto"))
+        tasas.append({
+            "herramienta": herramienta, "evaluadas": n,
+            "fieles": f, "pct_fiel": f"{100*f//n}%",
+            "clasif_ok": c, "pct_clasif": f"{100*c//n}%",
+            "tipo_ok": t, "nota": "cita localizada en la fuente y clasificacion coherente",
+        })
+
+    n_lex = sum(1 for v in veredictos if v.get("herramienta") == "langextract")
+    n_on = len(items_on)
+    acuerdo = {
+        "correspondencias_anotadas": len(correspondencias),
+        "citas_langextract": n_lex,
+        "items_opennotebook": n_on,
+        "cobertura_opennotebook_sobre_langextract": f"{100*len(correspondencias)//n_lex}%" if n_lex else "n/d",
+    }
 
     args.out.parent.mkdir(parents=True, exist_ok=True)
-    args.out.write_text(json.dumps(veredictos, ensure_ascii=False, indent=2), encoding="utf-8")
-    ok = sum(1 for v in veredictos if v.get("cita_fiel") and v.get("clasificacion_correcta") and v.get("tipo_correcto"))
-    print(f"\nRE-VERIFICACION: {ok}/{len(veredictos)} menciones totalmente consistentes -> {args.out}")
+    args.out.write_text(json.dumps({
+        "decision": "1A — evaluacion independiente sin emparejador",
+        "modelo": MODELO,
+        "veredictos": veredictos,
+        "correspondencias": correspondencias,
+        "tasas": tasas,
+        "acuerdo": acuerdo,
+    }, ensure_ascii=False, indent=2), encoding="utf-8")
+
+    print("\nCOTEO (decision 1A):")
+    for t in tasas:
+        print(f"  {t['herramienta']}: evaluadas={t['evaluadas']} fiel={t['pct_fiel']} clasif={t['pct_clasif']}")
+    print(f"  correspondencias anotadas (sin fusionar): {len(correspondencias)}")
+    print(f"  -> {args.out}")
     return 0
 
 

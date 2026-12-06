@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Experimento CPF — pata 5: reporte Excel para revision del investigador.
 
-Lee el manifiesto de la muestra, las extracciones de extractor_v2.py (con su
-gate determinista), la re-verificacion LLM (si existe) y la linea base
-determinista; produce el Excel con las leyes, decretos y acciones de estado
-nombradas en la muestra.
+Hojas: Menciones (con gate determinista, re-verificacion LLM y columna vacia
+para la evaluacion del investigador), MecanismosBuscados (el mapa ES/EN de lo
+que buscamos por rama), Instrumentos, LineaBase, TasasHerramientas (cotejo)
+y Documentos.
 
 Uso:
     python scripts/reporte_excel.py --out ../SALIDAS/reporte_muestra_cpf.xlsx
@@ -52,16 +52,29 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--corpus", default="data/manifest/corpus_cpf.json", type=Path)
     ap.add_argument("--extracciones", default="data/processed/extracciones", type=Path)
+    ap.add_argument("--cotejo", default="data/processed/cotejo.json", type=Path)
     ap.add_argument("--reverificacion", default="data/processed/reverificacion_llm.json", type=Path)
+    ap.add_argument("--mecanismos", default="config/mecanismos_buscados.json", type=Path)
     ap.add_argument("--linea-base", default="docs/experimento-cpf/linea_base.json", type=Path)
     ap.add_argument("--out", default="../SALIDAS/reporte_muestra_cpf.xlsx", type=Path)
     args = ap.parse_args()
 
     corpus = json.loads(args.corpus.read_text(encoding="utf-8"))
-    rever = {}
-    if args.reverificacion.exists():
-        for v in json.loads(args.reverificacion.read_text(encoding="utf-8")):
-            rever[v.get("mencion_id")] = v
+
+    # veredictos del cotejador (o del reverificador simple como fallback)
+    rever, tasas = {}, []
+    for ruta in (args.cotejo, args.reverificacion):
+        if ruta.exists():
+            data = json.loads(ruta.read_text(encoding="utf-8"))
+            if isinstance(data, list):
+                for v in data:
+                    rever[v.get("mencion_id")] = v
+            else:  # formato cotejo (dict con veredictos + tasas)
+                for v in data.get("veredictos", []):
+                    if v.get("herramienta") == "langextract":
+                        rever[v.get("mencion_id")] = v
+                tasas = data.get("tasas", [])
+            break
 
     filas, por_instrumento = [], defaultdict(list)
     for doc in corpus["documentos"]:
@@ -96,14 +109,21 @@ def main() -> int:
     for inst, ms in sorted(por_instrumento.items()):
         fechas = sorted(str(m["fecha_doc"]) for m in ms)
         inst_rows.append({
-            "instrumento_id": inst,
-            "menciones": len(ms),
-            "primera mencion": fechas[0],
-            "ultima mencion": fechas[-1],
+            "instrumento_id": inst, "menciones": len(ms),
+            "primera mencion": fechas[0], "ultima mencion": fechas[-1],
             "documentos": "; ".join(sorted({str(m["repnb"]) for m in ms})),
             "etapas observadas": "; ".join(sorted({str(m["etapa"]) for m in ms if m["etapa"]})),
             "roles BM": "; ".join(sorted({str(m["rol BM"]) for m in ms if m["rol BM"]})),
         })
+
+    mec_rows = []
+    if args.mecanismos.exists():
+        for m in json.loads(args.mecanismos.read_text(encoding="utf-8"))["mecanismos"]:
+            mec_rows.append({
+                "rama": m["rama"], "mecanismo (ES)": m["instrumento_es"],
+                "cita tipica ES": m["cita_es"], "mecanismo (EN)": m["instrumento_en"],
+                "cita en docs BM (EN)": m["cita_en"], "id canonico": m["id"], "nota": m["nota"],
+            })
 
     base_rows = []
     if args.linea_base.exists():
@@ -120,17 +140,21 @@ def main() -> int:
 
     wb = Workbook()
     wb.remove(wb.active)
+    hoja(wb, "MecanismosBuscados", mec_rows, [14, 40, 34, 30, 44, 22, 46],
+         "QUE BUSCAMOS: mapa de mecanismos de accion de las 3 ramas (ES/EN)")
     hoja(wb, "Menciones", filas, [16, 34, 12, 9, 22, 28, 60, 10, 13, 9, 12, 13, 12, 24, 20],
          "Experimento CPF muestra 5 — mecanismos de accion de las 3 ramas (langextract + gates)")
     hoja(wb, "Instrumentos", inst_rows, [22, 11, 15, 15, 18, 22, 22],
          "Instrumentos unicos nombrados (id canonico o cluster CO-REF)")
     hoja(wb, "LineaBase", base_rows, [34, 26, 8],
          "Linea base determinista (regex, solo menciones CON numero)")
+    hoja(wb, "TasasHerramientas", tasas, [14, 12, 10, 12, 10, 12, 30],
+         "Cotejo 1A: tasas por herramienta (sin emparejador)")
     hoja(wb, "Documentos", doc_rows, [22, 12, 50, 10, 48],
          "Muestra: 5 de 6 documentos distintos (semilla 10; descartado repnb 42847)")
     args.out.parent.mkdir(parents=True, exist_ok=True)
     wb.save(args.out)
-    print(f"Excel: {args.out} — {len(filas)} menciones, {len(inst_rows)} instrumentos unicos")
+    print(f"Excel: {args.out} — {len(filas)} menciones, {len(inst_rows)} instrumentos, {len(mec_rows)} mecanismos en el mapa")
     return 0
 
 

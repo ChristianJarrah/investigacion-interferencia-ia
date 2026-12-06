@@ -23,6 +23,45 @@ CONPES 3837. Ver `linea_base.json`.
 
 ---
 
+## Qué buscamos — mapa de mecanismos de acción de las tres ramas (ES/EN)
+
+Fuente única: `config/mecanismos_buscados.json` (23 mecanismos, derivado de la
+taxonomía validada). La misma tabla es la hoja **MecanismosBuscados** del Excel.
+
+| Rama | Mecanismo (ES) | Mecanismo (EN) | Cita típica (ES) | Forma en docs BM (EN) | id canónico |
+|---|---|---|---|---|---|
+| Ejecutiva | Decreto reglamentario | Regulatory decree | Decreto 895 de 2022 | Decree No. 895 of 2022, published in the Official Gazette… | `CO-DEC-` |
+| Ejecutiva | Decreto-ley | Decree-Law | Decreto-ley 111 de 1996 | Decree-Law 870 of 2017 | `CO-DEC-LEY-` |
+| Ejecutiva | Decreto legislativo (excepción) | Emergency decree | Decreto Legislativo 417 de 2020 | emergency decrees 517 and 528; state of emergency | `CO-DEC-LEG-` |
+| Ejecutiva | Resolución ministerial/reguladora | Ministry resolution | Resolución 1234 de 2020 (MinAmbiente) | Ministry of Environment Resolution…; CREG resolution | `CO-RES-` |
+| Ejecutiva | Circular administrativa | Superintendency circular | Circular Externa 100 de 2020 | Superintendency circular | `CO-CIRC-` |
+| Ejecutiva | Documento CONPES | CONPES document | Documento CONPES 4075 de 2022 | CONPES document No. 4075 dated March 29, 2022 | `CO-CONPES-` |
+| Ejecutiva | Decreto de liquidación presupuestal | Annual budget decree | Decreto de liquidación anual | the annual budget decree | `CO-DEC-` |
+| Ejecutiva | Plan Nacional de Desarrollo (= LEY) | National Development Plan | PND = Ley 2294 de 2023 | the National Development Plan; Law 2294 of 2023 | `CO-LEY-` (anti-embudo: alias) |
+| Legislativa | Proyecto de ley radicado | Bill before Congress | proyecto 207/05; PL 123-2023C | Senate Bill 207/05; a pension reform bill | `CO-PROY-` |
+| Legislativa | Ley ordinaria | Law | Ley 100 de 1993; Ley 2169 de 2021 | Law 100 of 1993; Law 2169 of 2021 | `CO-LEY-` |
+| Legislativa | Ley estatutaria | Statutory law | Ley 270 de 1996 | statutory law | `CO-LEY-` (nota) |
+| Legislativa | Ley orgánica / marco | Organic / framework law | Ley 152 de 1994 | organic budget law; framework law | `CO-LEY-` |
+| Legislativa | Ley anual de presupuesto | Annual budget law | Ley de apropiaciones | the annual budget law | `CO-LEY-` |
+| Legislativa | Ley de aprobación de tratados/préstamos | Loan approval law | Ley que aprueba el préstamo | the loan agreement approved by Congress | `CO-LEY-` |
+| Legislativa | Acto legislativo | Legislative act / amendment | Acto Legislativo 01 de 2016 | legislative act; constitutional amendment | `CO-AL-` |
+| Legislativa | Referendo | Referendum | referendo por reforma política | referendum | (manual) |
+| Legislativa | Constitución Política | Political Constitution | Constitución de 1991 | the 1991 Political Constitution | `CO-CONST-1991` |
+| Judicial | Sentencia de constitucionalidad | Constitutional Court ruling | Sentencia C-461 de 2008 | Constitutional Court ruling C-461 of 2008; [corpus dice "Supreme Court" (C-461 2008)] | `CO-SENT-C-` |
+| Judicial | Sentencia de tutela / unificación | Tutela ruling | Sentencia T-025 de 2004; SU-XXX | Constitutional Court ruling T-… | `CO-SENT-T-` |
+| Judicial | Auto de seguimiento | Follow-up order | Auto 092 de 2008 | follow-up order | `CO-AUTO-` |
+| Judicial | Casación / unificación (CSJ/CE) | Cassation ruling | unificación del Consejo de Estado | Council of State | (texto sin id — nunca se inventa la corte) |
+| Pre-emergente | Reforma nombrada SIN número | Named reform (unnumbered) | reforma pensional; reforma tributaria | pension reform; tax reform; health reform | `CO-REF-{tema}` |
+| Pre-emergente | Preocupación genérica | Generic concern | una ley de…; reforma estructural | structural reforms; reform agenda | etapa P (sin instrumento) |
+
+Reglas del mapa que el experimento respeta: la corte se resuelve por el
+**prefijo** del identificador (C-/T-/SU-), nunca por el nombre que da el
+corpus; el PND es **ley** (alias, no instrumento aparte); los CONPES se
+verifican contra SisCONPES (el OCR deforma números); las genéricas se extraen
+como preocupación, no como instrumento.
+
+---
+
 ## Secuencia (en el orden decidido por el investigador)
 
 ### 0. Ya ejecutado (sandbox)
@@ -56,12 +95,18 @@ determinista incorporado (whitelist de enums, verbatim contra la fuente,
 dedup). Salida: `data/processed/extracciones/BM-CO-R*.json`. Reanudable con
 `--solo-nuevos`.
 
-### 3. [HOST] Re-verificación LLM estructurada
+### 3. [HOST] Cotejador evaluador (decisión 1A: sin emparejador)
 ```bash
-DEEPSEEK_API_KEY=TU_CLAVE python scripts/reverificar_llm.py
+DEEPSEEK_API_KEY=TU_CLAVE python scripts/reverificar_llm.py \
+    --opennotebook ../SALIDAS/opennotebook_muestra_cpf.md
 ```
-Por cada mención: ¿la cita es fiel al contexto? ¿etapa/rol/tipo correctos?
-Veredicto JSON por mención → `data/processed/reverificacion_llm.json`.
+Evalúa **independientemente** cada cita de langextract y cada cita de
+OpenNotebook contra la fuente (`cita_fiel`, `clasificacion_correcta`,
+`tipo_correcto`, comentario). ANOTA correspondencias evidentes sin fusionar
+(mismo documento + offsets cercanos, o mismo id canónico). Produce
+`data/processed/cotejo.json` con **tasas por herramienta** y la tasa de
+acuerdo — eso alimenta las hojas *TasasHerramientas* y *re-verif LLM* del
+Excel, y deja medir qué herramienta es mejor para qué tipo de figura.
 
 ### 4. Excel para el investigador
 ```bash
