@@ -55,6 +55,7 @@ def main() -> int:
     ap.add_argument("--cotejo", default="data/processed/cotejo.json", type=Path)
     ap.add_argument("--reverificacion", default="data/processed/reverificacion_llm.json", type=Path)
     ap.add_argument("--mecanismos", default="config/mecanismos_buscados.json", type=Path)
+    ap.add_argument("--categorias", default="config/categorias_amplias.json", type=Path)
     ap.add_argument("--linea-base", default="docs/experimento-cpf/linea_base.json", type=Path)
     ap.add_argument("--out", default="../SALIDAS/reporte_muestra_cpf.xlsx", type=Path)
     args = ap.parse_args()
@@ -116,6 +117,15 @@ def main() -> int:
             "roles BM": "; ".join(sorted({str(m["rol BM"]) for m in ms if m["rol BM"]})),
         })
 
+    cat_rows = []
+    if args.categorias.exists():
+        for c in json.loads(args.categorias.read_text(encoding="utf-8"))["categorias"]:
+            cat_rows.append({
+                "categoria amplia": c["id"], "(ES)": c["es"], "(EN)": c["en"],
+                "formas del corpus": c["formas_corpus"], "censo muestra": c.get("censo_muestra"),
+                "nota": c["nota"],
+            })
+
     mec_rows = []
     if args.mecanismos.exists():
         for m in json.loads(args.mecanismos.read_text(encoding="utf-8"))["mecanismos"]:
@@ -140,8 +150,10 @@ def main() -> int:
 
     wb = Workbook()
     wb.remove(wb.active)
+    hoja(wb, "CategoriasAmplias", cat_rows, [22, 34, 30, 44, 14, 60],
+         "EXTRACCION: 9 categorias amplias censadas (el mapa fino es capa POST-extraccion)")
     hoja(wb, "MecanismosBuscados", mec_rows, [14, 40, 34, 30, 44, 22, 46],
-         "QUE BUSCAMOS: mapa de mecanismos de accion de las 3 ramas (ES/EN)")
+         "DESAMBIGUACION POST-extraccion: mapa fino de 23 mecanismos (ES/EN)")
     hoja(wb, "Menciones", filas, [16, 34, 12, 9, 22, 28, 60, 10, 13, 9, 12, 13, 12, 24, 20],
          "Experimento CPF muestra 5 — mecanismos de accion de las 3 ramas (langextract + gates)")
     hoja(wb, "Instrumentos", inst_rows, [22, 11, 15, 15, 18, 22, 22],

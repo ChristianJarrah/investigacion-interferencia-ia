@@ -23,10 +23,37 @@ CONPES 3837. Ver `linea_base.json`.
 
 ---
 
-## Qué buscamos — mapa de mecanismos de acción de las tres ramas (ES/EN)
+## Qué buscamos — dos capas (decisión del investigador: extracción amplia)
 
-Fuente única: `config/mecanismos_buscados.json` (23 mecanismos, derivado de la
-taxonomía validada). La misma tabla es la hoja **MecanismosBuscados** del Excel.
+**Principio:** la extracción usa SOLO **9 categorías amplias** (decisión
+confiable para el modelo; el espacio de clasificación chico reduce el error).
+El mapa fino de 23 mecanismos es la **capa de desambiguación POST-extracción**
+(contra Senado/basedoc, Diario Oficial, SisCONPES, Relatoría) — nunca en caliente.
+
+**Censo del vocabulario real del género (muestra, determinista):** la serie CPF
+habla en **reformas (357) y políticas (258+)**, no en instrumentos numerados
+(~30 menciones de ~20 instrumentos únicos: Law 80/1993, Law 546/1999, Ley 1523,
+Decreto 1285, CONPES 3700/3837…). "statutory" solo aparece como *statutory
+auditors/restrictions* — nunca como ley estatutaria. La Corte Constitucional
+aparece como actor político ("reversed by the Constitutional Court"). El
+vocabulario completo: `censo_vocabulario.json` + `linea_base.json`.
+
+| Categoría amplia (extracción) | Cómo aparece en el corpus | Censo | id |
+|---|---|---|---|
+| reforma nombrada (sin número) | tax/pension/health reform; reforma tributaria | 357 | `CO-REF-{tema}` |
+| política o plan nombrado | National Development Plan; energy transition policy | 291 | (alias→ley si trae número) |
+| ley numerada | Law 80 of 1993; Ley 1523 | ~22 | `CO-LEY-` |
+| decreto numerado | Decree 1285; Decreto 1288 | 3 | `CO-DEC-` |
+| documento CONPES | CONPES 3700; CONPES document No. X | 5 | `CO-CONPES-` |
+| proyecto de ley en trámite | bills; Senate Bill 207/05 | 4 | `CO-PROY-` |
+| decisión judicial | Constitutional Court; rulings | 6 | por prefijo C-/T-/SU- |
+| resolución o circular | Resolution N; circular | 3 | `CO-RES-`/`CO-CIRC-` |
+| preocupación genérica | structural reforms (agenda) | — | etapa P |
+
+Fuente única: `config/categorias_amplias.json` (hoja *CategoriasAmplias* del
+Excel). El mapa fino de 23 sigue vivo — abajo — como capa de desambiguación.
+
+### Mapa fino (POST-extracción, no se usa para clasificar en caliente)
 
 | Rama | Mecanismo (ES) | Mecanismo (EN) | Cita típica (ES) | Forma en docs BM (EN) | id canónico |
 |---|---|---|---|---|---|
@@ -70,18 +97,21 @@ datado + línea base. Fixes del pipeline aplicados en el commit: fallback
 `R<repnb>` para series sin P-number (estrategias de país) y manifiesto por
 serie (cosechar CPF ya no pisa el corpus world_bank).
 
-### 1. [HOST] OpenNotebook primero — descubrimiento cualitativo
+### 1. [HOST] OpenNotebook — Fase 0 (descubrimiento, SIN cebas) → Fase 1 (perfilada)
 ```bash
-# instancia corriendo (docker compose) con credencial DeepSeek + embeddings en Manage→Models
-cd /opt/ai_workspace/proyectos/10-rastreo-interferencia-bm/repo
-python scripts/opennotebook_importar.py --base http://localhost:5055
+# FASE 0 — descubre el vocabulario real del género, sin nuestro mapa a ciegas:
+python scripts/opennotebook_importar.py --modo descubrimiento
+# (guarda SALIDAS/descubrimiento_mecanismos.md: formas superficiales tal cual)
+
+# …revisas el descubrimiento, cerramos el perfil de conceptos, y entonces:
+python scripts/opennotebook_importar.py --modo perfilado
 ```
-Crea el notebook "Rastreo BM - Muestra CPF (2026-12-05)", importa los 5 como
-fuentes con **fecha ISO en el título** (fechado = rastreable), y lanza la
-pregunta: *«Lista TODAS las leyes… con cita textual… incluye reformas sin
-número»*. Respuesta guardada en `../SALIDAS/opennotebook_muestra_cpf.md`.
-Si tu instancia exige contraseña: `export OPEN_NOTEBOOK_TOKEN=...` (y revisa
-la sección de autenticación del api-reference si hace falta ajustar cabeceras).
+La Fase 0 pregunta **sin cebar** (sin nuestra taxonomía): lista los
+instrumentos de intervención política que los documentos nombran, con sus
+formas superficiales EXACTAS en el idioma original, sin traducir ni
+normalizar. Con tu revisión de ese descubrimiento cerramos el
+**perfilamiento de conceptos** y recién entonces corre la Fase 1 (la pregunta
+perfilada con las 9 categorías amplias). Respuestas en `SALIDAS/`.
 
 ### 2. [HOST] langextract — extracción estructurada con evidencias
 ```bash

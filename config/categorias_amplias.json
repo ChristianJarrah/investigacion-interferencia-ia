@@ -1,0 +1,90 @@
+{
+  "version": 1,
+  "fecha": "2026-12-05",
+  "principio": "La extraccion usa SOLO estas 9 categorias amplias (decision confiable para el modelo). El mapa fino de 23 mecanismos (config/mecanismos_buscados.json) es la capa de DESAMBIGUACION POST-extraccion contra fuentes oficiales.",
+  "censo_vocabulario": "docs/experimento-cpf/censo_vocabulario.json + linea_base.json (formas superficiales reales del genero en la muestra)",
+  "hallazgo_censo": "El genero CPF habla en reformas (357) y politicas (258-291), NO en instrumentos numerados (~30 menciones de ~20 instrumentos unicos). 'statutory' solo aparece como statutory auditors/restrictions. La Corte Constitucial aparece como actor politico (reversed by the Constitutional Court).",
+  "categorias": [
+    {
+      "id": "reforma_nombrada",
+      "es": "Reforma nombrada (sin numero)",
+      "en": "Named reform (unnumbered)",
+      "formas_corpus": "tax reform(s), structural reforms, fiscal reform, pension reform / reforma tributaria, reforma pensional",
+      "censo_muestra": 357,
+      "mapea_fino": "reforma-sin-numero + preocupacion generica cuando nombra una politica concreta",
+      "nota": "EL OBJETO DOMINANTE del genero CPF: el telegrafiado. Cluster CO-REF-{tema} hasta que exista numero."
+    },
+    {
+      "id": "politica_o_plan",
+      "es": "Politica o plan nombrado",
+      "en": "Named policy or plan",
+      "formas_corpus": "National Development Plan, energy transition policy, social policy / Plan Nacional de Desarrollo",
+      "censo_muestra": 291,
+      "mapea_fino": "PND (alias de ley), politicas sectoriales, estrategias",
+      "nota": "Anti-embudo vigente: si el span trae numero de ley (Law 2294 of 2023, National Development Plan) la LEY manda; el plan queda como alias."
+    },
+    {
+      "id": "ley",
+      "es": "Ley numerada",
+      "en": "Numbered law",
+      "formas_corpus": "Law 80 of 1993; Law 546 of 1999; Ley 1523",
+      "censo_muestra": 22,
+      "mapea_fino": "ordinaria, estatutaria, organica, presupuesto, tratados, acto legislativo",
+      "nota": "El subtipo fino (estatutaria vs organica...) se resuelve DESPUES contra Senado/basedoc, nunca en extraccion."
+    },
+    {
+      "id": "decreto",
+      "es": "Decreto numerado",
+      "en": "Numbered decree",
+      "formas_corpus": "Decree 1285 of 2016; Decreto 1288",
+      "censo_muestra": 3,
+      "mapea_fino": "reglamentario, decreto-ley, decreto legislativo, liquidacion presupuestal",
+      "nota": "El subtipo se resuelve despues contra Diario Oficial (el corpus no distingue; el mapa fino tampoco debia hacerlo en caliente)."
+    },
+    {
+      "id": "conpes",
+      "es": "Documento CONPES",
+      "en": "CONPES document",
+      "formas_corpus": "CONPES 3700; CONPES document No. 4075; CONPES (sin numero)",
+      "censo_muestra": 5,
+      "mapea_fino": "documento CONPES",
+      "nota": "Distintivo y frecuente en el genero; verificacion contra SisCONPES (OCR deforma numeros)."
+    },
+    {
+      "id": "proyecto_legislativo",
+      "es": "Proyecto de ley en tramite",
+      "en": "Bill before Congress",
+      "formas_corpus": "bills; Senate Bill 207/05; reform bills to Congress",
+      "censo_muestra": 4,
+      "mapea_fino": "proyecto radicado (doble numeracion via SILE)",
+      "nota": "El objeto pre-ley: la etapa R/T del ciclo. El BM casi nunca da el numero de radicacion; se resuelve despues contra SILE."
+    },
+    {
+      "id": "decision_judicial",
+      "es": "Decision judicial",
+      "en": "Court ruling/decision",
+      "formas_corpus": "Constitutional Court; reversed by the Constitutional Court; rulings",
+      "censo_muestra": 6,
+      "mapea_fino": "sentencias C-/T-/SU-, autos, casacion, unificacion",
+      "nota": "La corte se resuelve por PREFIJO del identificador, nunca por nombre del texto; en el genero CPF aparece como actor/restriccion/riesgo."
+    },
+    {
+      "id": "acto_administrativo",
+      "es": "Resolucion o circular",
+      "en": "Resolution / circular",
+      "formas_corpus": "Resolution N; circular(s)",
+      "censo_muestra": 3,
+      "mapea_fino": "resoluciones ministeriales/reguladoras, circulares",
+      "nota": "Raro en este genero; terreno clasico de la condicionalidad fina (tarifas) en Program Documents."
+    },
+    {
+      "id": "preocupacion_generica",
+      "es": "Preocupacion generica (sin politica identificable)",
+      "en": "Generic concern",
+      "formas_corpus": "structural reforms (como agenda); reform agenda; a new decree",
+      "censo_muestra": 0,
+      "mapea_fino": "etapa P sin instrumento",
+      "nota": "Se extrae como preocupacion, no como instrumento; sin politica identificable no hay rastreo."
+    }
+  ]
+}

@@ -37,10 +37,12 @@ de un documento del Banco Mundial junto con su contexto textual real. Verifica:
    contexto (etapas: P preocupacion / N nombrada sin numero / R proyecto
    radicado / T en tramite / S sancionada / G reglamentada / F fallida /
    X inexequible; roles: referencia / recomendacion / condicionalidad).
-3. tipo_correcto: el tipo de mecanismo es el correcto para la cita (enum
-   completo de la taxonomia: ley, acto legislativo, proyecto de ley, decreto,
-   decreto-ley, decreto reglamentario, decreto legislativo, resolucion,
-   circular, conpes, sentencia, auto, reforma-sin-numero).
+3. tipo_correcto: la CATEGORIA AMPLIA es la correcta para la cita (solo
+   estas nueve: ley numerada, decreto numerado, conpes, proyecto de ley en
+   tramite, decision judicial, resolucion o circular, reforma nombrada sin
+   numero, politica o plan nombrado, preocupacion generica). Los subtipos
+   finos NO se evaluan aqui: se resuelven en fase posterior contra fuentes
+   oficiales.
 Responde SOLO JSON: {"cita_fiel": bool, "clasificacion_correcta": bool,
 "tipo_correcto": bool, "comentario": "max 20 palabras"}
 

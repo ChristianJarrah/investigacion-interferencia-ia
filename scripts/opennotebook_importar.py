@@ -21,22 +21,37 @@ import urllib.request
 from pathlib import Path
 
 CONFIG = Path(__file__).resolve().parents[1] / "config" / "muestra_cpf.json"
+# Modo DESCUBRIMIENTO (fase 0, SIN cebar con nuestra taxonomia): cosecha el
+# vocabulario real del genero. Modo PERFILADO (fase 1, con perfil cerrado):
+# pregunta anclada a las categorias amplias censadas.
+PREGUNTA_DESCUBRIMIENTO = (
+    "Review ALL sources in this notebook. List EVERY distinct instrument of "
+    "political intervention or state action that the documents name - "
+    "anything the Colombian state does, is expected to do, or that the Bank "
+    "supports, recommends or discusses: laws, decrees, policies, plans, "
+    "reforms, court decisions, agreements, strategies, bills, budgets - AND "
+    "anything else you find, even if it does not fit a known category. For "
+    "each: (a) the EXACT surface form(s) used by the documents, in the "
+    "original language, VERBATIM, without translating, grouping or "
+    "normalizing; (b) one verbatim citation with its document title and "
+    "date; (c) in which documents it appears. We want the raw vocabulary of "
+    "this genre, not a classification."
+)
+
 PREGUNTA_MECANISMOS = (
     "Lista TODOS los mecanismos de accion del Estado colombiano nombrados en "
     "las fuentes de este notebook, en orden cronologico por fecha del "
-    "documento. Cubre las TRES ramas del poder: "
-    "(1) LEGISLATIVA: leyes con numero (p. ej. Law 100 de 1993), actos "
-    "legislativos, proyectos de ley radicados; "
-    "(2) EJECUTIVA: decretos (decretos-ley, decretos reglamentarios, decretos "
-    "legislativos de estado de excepcion), resoluciones, circulares, "
-    "documentos CONPES; "
-    "(3) JUDICIAL: sentencias (C-XXX, T-XXX), autos. "
-    "Para cada uno: (a) fecha y titulo del documento donde aparece, (b) la "
-    "cita textual exacta, (c) si el Banco Mundial lo menciona como "
-    "preocupacion, recomendacion o condicionalidad. Incluye TAMBIEN las "
-    "reformas nombradas SIN numero (p. ej. 'reforma pensional', 'reforma del "
-    "sistema de salud', 'reforma tributaria') y cualquier instrumento "
-    "nombrado de forma incompleta o parcial."
+    "documento, usando estas categorias AMPLIAS (no distingas subtipos): "
+    "ley numerada (Law N / Ley N) · decreto numerado · documento CONPES · "
+    "proyecto de ley en tramite (bills) · decision judicial (court rulings) · "
+    "resolucion o circular · reforma nombrada SIN numero (p. ej. tax/pension/"
+    "health reform) · politica o plan nombrado (p. ej. National Development "
+    "Plan, energy transition policy) · preocupacion generica sin politica "
+    "identificable. Para cada uno: (a) fecha y titulo del documento donde "
+    "aparece, (b) la cita textual exacta tal como esta escrita (sin "
+    "traducir ni normalizar), (c) si el Banco Mundial lo menciona como "
+    "preocupacion, recomendacion o condicionalidad. Los subtipos finos NO "
+    "importan aqui: una ley es una ley."
 )
 
 
@@ -63,6 +78,8 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--base", default="http://localhost:5055")
     ap.add_argument("--notebook", default="Rastreo BM - Muestra CPF (2026-12-05)")
+    ap.add_argument("--modo", choices=["descubrimiento", "perfilado"], default="descubrimiento",
+                    help="fase 0 (vocabulario del genero, sin cebas) o fase 1 (perfil cerrado)")
     args = ap.parse_args()
     token = __import__("os").environ.get("OPEN_NOTEBOOK_TOKEN")
 
@@ -97,8 +114,11 @@ def main() -> int:
         print(f"  {sid} listo")
 
     # 4. La pregunta del experimento: que mecanismos de accion nombra la serie
-    resp = _post(args.base, "/api/search/ask/simple", {"query": PREGUNTA_MECANISMOS}, token, timeout=600)
-    salida = Path(__file__).resolve().parents[2] / "SALIDAS" / "opennotebook_muestra_cpf.md"
+    pregunta = PREGUNTA_DESCUBRIMIENTO if args.modo == "descubrimiento" else PREGUNTA_MECANISMOS
+    archivo = "descubrimiento_mecanismos.md" if args.modo == "descubrimiento" else "opennotebook_muestra_cpf.md"
+    print(f"modo: {args.modo}")
+    resp = _post(args.base, "/api/search/ask/simple", {"query": pregunta}, token, timeout=600)
+    salida = Path(__file__).resolve().parents[2] / "SALIDAS" / archivo
     cuerpo = resp if isinstance(resp, str) else json.dumps(resp, ensure_ascii=False, indent=2)
     salida.parent.mkdir(parents=True, exist_ok=True)
     salida.write_text(f"# OpenNotebook - mecanismos de accion nombrados en la muestra CPF\n\n_query:_ {PREGUNTA_MECANISMOS}\n\n{cuerpo}\n", encoding="utf-8")
