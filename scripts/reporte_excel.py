@@ -87,6 +87,7 @@ def main() -> int:
                 "gate determinista": "ok" if m.get("verificada_offset") else "revisar",
                 "re-verif LLM": ("ok" if v.get("cita_fiel") and v.get("clasificacion_correcta") else "revisar") if v else "pendiente",
                 "comentario auditor": v.get("comentario", ""),
+                "evaluacion investigador": "",
             }
             filas.append(f)
             por_instrumento[f["instrumento_id"]].append(f)
@@ -119,8 +120,8 @@ def main() -> int:
 
     wb = Workbook()
     wb.remove(wb.active)
-    hoja(wb, "Menciones", filas, [16, 34, 12, 9, 22, 28, 60, 10, 13, 9, 12, 13, 12, 24],
-         "Experimento CPF muestra 5 — menciones extraidas (langextract + gates)")
+    hoja(wb, "Menciones", filas, [16, 34, 12, 9, 22, 28, 60, 10, 13, 9, 12, 13, 12, 24, 20],
+         "Experimento CPF muestra 5 — mecanismos de accion de las 3 ramas (langextract + gates)")
     hoja(wb, "Instrumentos", inst_rows, [22, 11, 15, 15, 18, 22, 22],
          "Instrumentos unicos nombrados (id canonico o cluster CO-REF)")
     hoja(wb, "LineaBase", base_rows, [34, 26, 8],

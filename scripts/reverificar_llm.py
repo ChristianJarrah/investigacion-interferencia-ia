@@ -27,8 +27,10 @@ documento del Banco Mundial junto con su contexto textual real. Verifica:
    contexto (etapas: P preocupacion / N nombrada sin numero / R proyecto
    radicado / T en tramite / S sancionada / G reglamentada / F fallida /
    X inexequible; roles: referencia / recomendacion / condicionalidad).
-3. tipo_correcto: el tipo de instrumento (ley, decreto, conpes, acto
-   legislativo, sentencia, reforma-sin-numero) es el correcto para la cita.
+3. tipo_correcto: el tipo de mecanismo es el correcto para la cita (enum
+   completo de la taxonomia: ley, acto legislativo, proyecto de ley, decreto,
+   decreto-ley, decreto reglamentario, decreto legislativo, resolucion,
+   circular, conpes, sentencia, auto, reforma-sin-numero).
 Responde SOLO JSON: {"cita_fiel": bool, "clasificacion_correcta": bool,
 "tipo_correcto": bool, "comentario": "max 20 palabras"}
 

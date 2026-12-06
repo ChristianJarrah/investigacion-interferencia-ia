@@ -21,14 +21,22 @@ import urllib.request
 from pathlib import Path
 
 CONFIG = Path(__file__).resolve().parents[1] / "config" / "muestra_cpf.json"
-PREGUNTA_LEYES = (
-    "Lista TODAS las leyes, decretos y documentos CONPES nombrados en las "
-    "fuentes de este notebook, en orden cronologico por fecha del documento. "
-    "Para cada uno: (1) fecha y titulo del documento donde aparece, (2) la "
-    "cita textual exacta, (3) si el Banco Mundial lo menciona como "
-    "preocupacion, recomendacion o condicionalidad. Incluye tambien las "
-    "reformas nombradas SIN numero (p. ej. 'reforma fiscal', 'reforma del "
-    "sistema de salud') y en que documento aparecen."
+PREGUNTA_MECANISMOS = (
+    "Lista TODOS los mecanismos de accion del Estado colombiano nombrados en "
+    "las fuentes de este notebook, en orden cronologico por fecha del "
+    "documento. Cubre las TRES ramas del poder: "
+    "(1) LEGISLATIVA: leyes con numero (p. ej. Law 100 de 1993), actos "
+    "legislativos, proyectos de ley radicados; "
+    "(2) EJECUTIVA: decretos (decretos-ley, decretos reglamentarios, decretos "
+    "legislativos de estado de excepcion), resoluciones, circulares, "
+    "documentos CONPES; "
+    "(3) JUDICIAL: sentencias (C-XXX, T-XXX), autos. "
+    "Para cada uno: (a) fecha y titulo del documento donde aparece, (b) la "
+    "cita textual exacta, (c) si el Banco Mundial lo menciona como "
+    "preocupacion, recomendacion o condicionalidad. Incluye TAMBIEN las "
+    "reformas nombradas SIN numero (p. ej. 'reforma pensional', 'reforma del "
+    "sistema de salud', 'reforma tributaria') y cualquier instrumento "
+    "nombrado de forma incompleta o parcial."
 )
 
 
@@ -88,12 +96,12 @@ def main() -> int:
             time.sleep(5)
         print(f"  {sid} listo")
 
-    # 4. La pregunta del experimento: que leyes nombra la serie
-    resp = _post(args.base, "/api/search/ask/simple", {"query": PREGUNTA_LEYES}, token, timeout=600)
+    # 4. La pregunta del experimento: que mecanismos de accion nombra la serie
+    resp = _post(args.base, "/api/search/ask/simple", {"query": PREGUNTA_MECANISMOS}, token, timeout=600)
     salida = Path(__file__).resolve().parents[2] / "SALIDAS" / "opennotebook_muestra_cpf.md"
     cuerpo = resp if isinstance(resp, str) else json.dumps(resp, ensure_ascii=False, indent=2)
     salida.parent.mkdir(parents=True, exist_ok=True)
-    salida.write_text(f"# OpenNotebook - leyes nombradas en la muestra CPF\n\n_query:_ {PREGUNTA_LEYES}\n\n{cuerpo}\n", encoding="utf-8")
+    salida.write_text(f"# OpenNotebook - mecanismos de accion nombrados en la muestra CPF\n\n_query:_ {PREGUNTA_MECANISMOS}\n\n{cuerpo}\n", encoding="utf-8")
     print(f"respuesta guardada: {salida}")
     print(json.dumps(resp, ensure_ascii=False)[:1500] if not isinstance(resp, str) else resp[:1500])
     return 0

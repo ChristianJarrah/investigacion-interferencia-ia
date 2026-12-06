@@ -1,7 +1,9 @@
 # Experimento CPF — muestra de 5 (runbook)
 
-**Objetivo:** rastrear TODAS las leyes, decretos y acciones de estado nombradas
-en 5 documentos aleatorios de la familia Country Partnership Framework
+**Objetivo:** rastrear TODOS los mecanismos de acción de las tres ramas del
+poder colombiano (leyes, actos legislativos, decretos en sus tipos,
+resoluciones, circulares, CONPES, sentencias/autos, y reformas nombradas sin
+número) en 5 documentos aleatorios de la familia Country Partnership Framework
 (CAS/CPS/CPF), con evidencias verificables, hasta el Excel de revisión.
 
 **Muestra (semilla 10, 5 de los 6 documentos distintos; gemelos de idioma no
@@ -80,6 +82,41 @@ literalmente sobre deepseek v4.1 flash: lee los 5 documentos, extrae por sí
 mismo las leyes nombradas y **cruza** su lista contra (a) la extracción
 langextract y (b) la respuesta de OpenNotebook — reportando divergencias. Es
 la auditoría cruzada de modelos del diseño (F2).
+
+---
+
+## Doble evaluación por cita (diseño acordado con el investigador)
+
+Tres pasadas INDEPENDIENTES sobre los mismos 5 documentos (ninguna alimenta a la
+otra; todas leen la fuente completa):
+
+- **Pasada A — OpenNotebook**: descubrimiento cualitativo con la pregunta de
+  mecanismos de las tres ramas (arriba).
+- **Pasada B — langextract**: extracción estructurada sobre el documento
+  íntegro (cita verbatim + offsets + etapa + rol + gates deterministas).
+- **Cotejador — agente evaluador (deepseek-flash)**: por CADA cita de A y de
+  B, veredicto contra la fuente: `{cita_fiel, clasificacion_correcta,
+  tipo_correcto, comentario}`. Evalúa las dos herramientas por separado y
+  ANOTA las correspondencias evidentes (mismo mecanismo, mismo párrafo) sin
+  fusionar — eso da la tasa de acuerdo entre herramientas como métrica extra.
+- **Capa del investigador**: el Excel lleva la columna
+  `evaluacion investigador` vacía — cada cita termina con DOS evaluaciones:
+  la del LLM y la tuya.
+
+Esto deja medir: tasa de error por herramienta (A vs B), tasa de acuerdo entre
+herramientas (cobertura relativa de cada una) y la fiabilidad del propio loop
+evaluador.
+
+## La pregunta del emparejador — DECISIÓN PENDIENTE (2A/2B)
+
+- **2A (recomendada)**: evaluar SIN emparejador primero; el emparejador queda
+  como capa de REPORTING después del experimento — mayormente determinística
+  (mismo `instrumento_id` canónico + documento + proximidad de offsets), con
+  capa semántica solo para reformas sin número y umbrales de fusión ya
+  definidos (≥0,90 automática / 0,60-0,89 cola humana / referencia textual
+  explícita siempre).
+- **2B**: emparejar antes de evaluar (menos filas, pero las tasas por
+  herramienta quedan contaminadas por los errores del emparejador).
 
 ---
 
