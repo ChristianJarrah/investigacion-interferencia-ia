@@ -55,7 +55,14 @@ def main() -> int:
     doc = next((d for d in corpus["documentos"] if d["doc_id"] == args.doc), None)
     if not doc:
         raise SystemExit(f"ERROR: doc {args.doc!r} no está en el corpus")
-    texto = (args.raw_dir / doc["ruta_relativa"]).read_text(encoding="utf-8", errors="ignore")
+    ruta_doc = args.raw_dir / doc["ruta_relativa"]
+    try:
+        texto = ruta_doc.read_text(encoding="utf-8")
+        encoding_doc = "utf-8"
+    except UnicodeDecodeError:
+        texto = ruta_doc.read_text(encoding="latin-1")
+        encoding_doc = "latin-1"
+        print(f"(documento leido como {encoding_doc}: no es UTF-8)")
     norm_texto = _norm(texto)
     cats = {c["id"] for c in json.loads(args.categorias.read_text(encoding="utf-8"))["categorias"]}
 
@@ -99,9 +106,9 @@ def main() -> int:
         vistos.add(pos)
 
         try:
-            c = canonizar(forma or cita) or {}
+            c = canonizar(forma or cita)
         except Exception:
-            c = {}
+            c = None
         aceptadas.append({
             "mencion_id": f"SA-{args.doc}-{len(aceptadas) + 1:04d}",
             "tipo_instrumento": tipo,
@@ -110,8 +117,8 @@ def main() -> int:
             "offsets": [pos, pos + len(cita)],
             "etapa_mencionada": etapa,
             "rol_mencion": rol,
-            "instrumento_id": c.get("instrumento_id"),
-            "cluster_ref_id": c.get("cluster_ref_id"),
+            "instrumento_id": getattr(c, "instrumento_id", None),
+            "cluster_ref_id": getattr(c, "cluster_ref_id", None),
             "verificada_offset": True,
         })
 

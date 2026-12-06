@@ -64,7 +64,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--corpus", default="data/manifest/corpus_cpf.json", type=Path)
     ap.add_argument("--extracciones", default="data/processed/extracciones", type=Path)
-    ap.add_argument("--cotejo", default="data/processed/cotejo.json", type=Path)
+    ap.add_argument("--cotejo", default=None, type=Path)
     ap.add_argument("--categorias", default="config/categorias_amplias.json", type=Path)
     ap.add_argument("--mecanismos", default="config/mecanismos_buscados.json", type=Path)
     ap.add_argument("--linea-base", default="docs/experimento-cpf/linea_base.json", type=Path)

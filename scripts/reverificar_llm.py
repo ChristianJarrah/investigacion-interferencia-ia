@@ -155,8 +155,13 @@ def main() -> int:
         corpus["documentos"] = [d for d in corpus["documentos"] if d["doc_id"] == args.solo_doc]
         if not corpus["documentos"]:
             raise SystemExit(f"ERROR: doc_id {args.solo_doc!r} no esta en el corpus")
-    textos = {d["doc_id"]: (args.raw_dir / d["ruta_relativa"]).read_text(encoding="utf-8", errors="ignore")
-              for d in corpus["documentos"]}
+    textos = {}
+    for d in corpus["documentos"]:
+        ruta = args.raw_dir / d["ruta_relativa"]
+        try:
+            textos[d["doc_id"]] = ruta.read_text(encoding="utf-8")
+        except UnicodeDecodeError:
+            textos[d["doc_id"]] = ruta.read_text(encoding="latin-1")
 
     # canonizador (usado por ambas pasadas y por las correspondencias)
     try:
@@ -213,8 +218,8 @@ def main() -> int:
         if canonizar:
             try:
                 c = canonizar(it.get("cita") or "")
-                v["instrumento_id"] = (c or {}).get("instrumento_id")
-                v["cluster_ref_id"] = (c or {}).get("cluster_ref_id")
+                v["instrumento_id"] = getattr(c, "instrumento_id", None)
+                v["cluster_ref_id"] = getattr(c, "cluster_ref_id", None)
             except Exception:
                 v["instrumento_id"] = None
                 v["cluster_ref_id"] = None
@@ -231,7 +236,7 @@ def main() -> int:
             return None
         try:
             c = canonizar(cita or "")
-            return (c or {}).get("instrumento_id")
+            return getattr(c, "instrumento_id", None)
         except Exception:
             return None
 
