@@ -82,12 +82,18 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--base", default="http://localhost:5055")
     ap.add_argument("--notebook", default="Rastreo BM - Muestra CPF (2026-12-05)")
+    ap.add_argument("--solo-doc", default=None, help="Importar SOLO este doc_id (modalidad por documento)")
     ap.add_argument("--modo", choices=["descubrimiento", "perfilado"], default="descubrimiento",
                     help="fase 0 (vocabulario del genero, sin cebas) o fase 1 (perfil cerrado)")
     args = ap.parse_args()
+    if args.solo_doc:
+        args.notebook = f"Rastreo BM - {args.solo_doc}"
     token = __import__("os").environ.get("OPEN_NOTEBOOK_TOKEN")
 
     muestra = json.loads(CONFIG.read_text(encoding="utf-8"))
+    docs_muestra = [d for d in muestra["documentos"] if not args.solo_doc or d["doc_id"] == args.solo_doc]
+    if args.solo_doc and not docs_muestra:
+        raise SystemExit(f"ERROR: doc_id {args.solo_doc!r} no esta en la muestra")
 
     # 1. Notebook del experimento
     nb = _post(args.base, "/api/notebooks", {"title": args.notebook, "description": muestra["metodo_muestreo"]}, token)
@@ -97,7 +103,7 @@ def main() -> int:
     # 2. Importar los 5 documentos como fuentes de texto (fecha ISO en el titulo)
     repo_root = CONFIG.parents[1]
     fuentes = []
-    for doc in muestra["documentos"]:
+    for doc in docs_muestra:
         texto = (repo_root / doc["ruta"]).read_text(encoding="utf-8", errors="ignore")
         titulo = f"[{doc['fecha_documento']}] {doc['titulo']} (repnb {doc['repnb']})"
         s = _post(args.base, "/api/sources", {
@@ -119,7 +125,8 @@ def main() -> int:
 
     # 4. La pregunta del experimento: que mecanismos de accion nombra la serie
     pregunta = PREGUNTA_DESCUBRIMIENTO if args.modo == "descubrimiento" else PREGUNTA_MECANISMOS
-    archivo = "descubrimiento_mecanismos.md" if args.modo == "descubrimiento" else "opennotebook_muestra_cpf.md"
+    sufijo = f"_{args.solo_doc}" if args.solo_doc else ""
+    archivo = f"descubrimiento{sufijo}.md" if args.modo == "descubrimiento" else f"opennotebook{sufijo}.md"
     print(f"modo: {args.modo}")
     resp = _post(args.base, "/api/search/ask/simple", {"query": pregunta}, token, timeout=600)
     salida = Path(__file__).resolve().parents[2] / "SALIDAS" / archivo

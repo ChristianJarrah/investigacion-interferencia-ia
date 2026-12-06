@@ -124,64 +124,52 @@ datado + línea base. Fixes del pipeline aplicados en el commit: fallback
 `R<repnb>` para series sin P-number (estrategias de país) y manifiesto por
 serie (cosechar CPF ya no pisa el corpus world_bank).
 
-### 1. [HOST] OpenNotebook — Fase 0 (descubrimiento, SIN cebas) → Fase 1 (perfilada)
+### 1. [HOST] El experimento corre UN DOCUMENTO A LA VEZ (spec del investigador 2026-12-06)
+
+Cada documento genera **su propio Excel** (`SALIDAS/reporte_<doc_id>.xlsx`) —
+así se ve cuán largo es cada uno en términos de extracción de citas, y la
+cuota se gasta de a poquitos. La orden es única y corre las cuatro patas:
+
 ```bash
-# FASE 0 — descubre el vocabulario real del género, sin nuestro mapa a ciegas:
-python scripts/opennotebook_importar.py --modo descubrimiento
-# (guarda SALIDAS/descubrimiento_mecanismos.md: formas superficiales tal cual)
-
-# …revisas el descubrimiento, cerramos el perfil de conceptos, y entonces:
-python scripts/opennotebook_importar.py --modo perfilado
+cd /opt/ai_workspace/proyectos/10-rastreo-interferencia-bm/repo
+source .venv/bin/activate
+export DEEPSEEK_API_KEY="TU_CLAVE"      # nunca se pide por chat
+./scripts/experimento_doc.sh BM-CO-R17107-1997
 ```
-La Fase 0 pregunta **sin cebar** (sin nuestra taxonomía): lista los
-instrumentos de intervención política que los documentos nombran, con sus
-formas superficiales EXACTAS en el idioma original, sin traducir ni
-normalizar. Con tu revisión de ese descubrimiento cerramos el
-**perfilamiento de conceptos** y recién entonces corre la Fase 1 (la pregunta
-perfilada con las 9 categorías amplias). Respuestas en `SALIDAS/`.
 
-### 2. [HOST] langextract — extracción estructurada con evidencias
-```bash
-cd /opt/ai_workspace/proyectos/10-rastreo-interferencia-bm
-python3 -m venv .venv && .venv/bin/python -m pip install -r requirements.txt   # solo la primera vez
-cd repo
-DEEPSEEK_API_KEY=TU_CLAVE python scripts/extractor_v2.py --corpus data/manifest/corpus_cpf.json
-```
-Cada mención sale con **cita verbatim + offsets + etapa + rol** y pasa el gate
-determinista incorporado (whitelist de enums, verbatim contra la fuente,
-dedup). Salida: `data/processed/extracciones/BM-CO-R*.json`. Reanudable con
-`--solo-nuevos`.
+Las cuatro patas del driver, por documento: **(1)** OpenNotebook perfilado
+(notebook propio por doc, pregunta con las 10 categorías →
+`SALIDAS/opennotebook_<doc>.md`); **(2)** langextract sobre el documento
+íntegro (cita verbatim + offsets + etapa + rol, gates deterministas →
+`data/processed/extracciones/<doc>.json`); **(3)** cotejador — veredicto
+único **SÍ / NO / NO_SABE** por cita contra la fuente →
+`data/processed/cotejo_<doc>.json`; **(4)** el Excel de revisión de ese
+documento. La columna final es tu verificación **SÍ / NO / NO_SABE**.
 
-### 3. [HOST] Cotejador evaluador (decisión 1A: sin emparejador)
-```bash
-DEEPSEEK_API_KEY=TU_CLAVE python scripts/reverificar_llm.py \
-    --opennotebook ../SALIDAS/opennotebook_muestra_cpf.md
-```
-Evalúa **independientemente** cada cita de langextract y cada cita de
-OpenNotebook contra la fuente (`cita_fiel`, `clasificacion_correcta`,
-`tipo_correcto`, comentario). ANOTA correspondencias evidentes sin fusionar
-(mismo documento + offsets cercanos, o mismo id canónico). Produce
-`data/processed/cotejo.json` con **tasas por herramienta** y la tasa de
-acuerdo — eso alimenta las hojas *TasasHerramientas* y *re-verif LLM* del
-Excel, y deja medir qué herramienta es mejor para qué tipo de figura.
+**Orden cronológico de la muestra (uno a la vez, con tu orden entre cada uno):**
 
-### 4. Excel para el investigador
-```bash
-python scripts/reporte_excel.py --out ../SALIDAS/reporte_muestra_cpf.xlsx
-```
-Hojas: **Menciones** (una fila por mención con cita, etapa, rol, gates) ·
-**Instrumentos** (id canónico, primera/última mención, etapas) · **LineaBase**
-(regex) · **Documentos**. Christian revisa los enunciados ahí.
+| # | doc_id | Documento | Idioma |
+|---|---|---|---|
+| 1 | `BM-CO-R17107-1997` | CAS 1997 | EN |
+| 2 | `BM-CO-R25129-2002` | CAS 2002 | EN |
+| 3 | `BM-CO-R60620-2011` | CPS 2011 | ES |
+| 4 | `BM-CO-R101552-2016` | CPF 2016 | EN |
+| 5 | `BM-CO-R187535-2024` | CPF 2024 | ES |
 
-### 5. Ajuste hasta convergencia
-Lo que el Excel o el auditor marquen `revisar` → se corrige en
-`config/prompts_v2.py` (few-shots) o en los validadores, y se re-corre 2-4.
-Iterar hasta que las tres capas (determinista, LLM, investigador) converjan.
+Con tus SÍ/NO/NO_SABE de vuelta (CSV `mencion_id,verificacion`), el Excel se
+regenera con `--validaciones` para producir las tasas finales de ese
+documento: éxito, error, omisión estimada y acuerdo del evaluador.
 
-### 6. Subagente DeepSeek — pase de certeza independiente
+### 2. Ajuste hasta convergencia (por documento)
+Lo que el auditor o tú marquen NO en un documento → se corrige en
+`config/prompts_v2.py` (few-shots) o en los validadores, y se re-corre ese
+documento. Iterar hasta que las tres capas converjan ANTES de pasar al
+siguiente — cada doc deja su lección aplicada al que sigue.
+
+### 3. Subagente DeepSeek — pase de certeza independiente (F2, opcional por doc)
 Cuando fijes la delegación (ver abajo), se despacha el subagente que corre
-literalmente sobre deepseek v4.1 flash: lee los 5 documentos, extrae por sí
-mismo las leyes nombradas y **cruza** su lista contra (a) la extracción
+literalmente sobre deepseek v4.1 flash: lee el documento, extrae por sí mismo
+las figuras nombradas y **cruza** su lista contra (a) la extracción
 langextract y (b) la respuesta de OpenNotebook — reportando divergencias. Es
 la auditoría cruzada de modelos del diseño (F2).
 

@@ -69,17 +69,31 @@ def main() -> int:
     ap.add_argument("--mecanismos", default="config/mecanismos_buscados.json", type=Path)
     ap.add_argument("--linea-base", default="docs/experimento-cpf/linea_base.json", type=Path)
     ap.add_argument("--validaciones", default=None, type=Path, help="CSV del investigador: mencion_id,verificacion (SI / NO / NO_SABE)")
-    ap.add_argument("--out", default="../SALIDAS/reporte_muestra_cpf.xlsx", type=Path)
+    ap.add_argument("--solo-doc", default=None, help="Reporte de un solo doc_id (modalidad por documento)")
+    ap.add_argument("--out", default=None, type=Path)
     args = ap.parse_args()
+    if args.solo_doc:
+        args.out = args.out or Path(f"../SALIDAS/reporte_{args.solo_doc}.xlsx")
+    else:
+        args.out = args.out or Path("../SALIDAS/reporte_muestra_cpf.xlsx")
 
     corpus = json.loads(args.corpus.read_text(encoding="utf-8"))
+    if args.solo_doc:
+        corpus["documentos"] = [d for d in corpus["documentos"] if d["doc_id"] == args.solo_doc]
+        if not corpus["documentos"]:
+            raise SystemExit(f"ERROR: doc_id {args.solo_doc!r} no esta en el corpus")
     docs = {d["doc_id"]: d for d in corpus["documentos"]}
 
     cotejo = {}
     tasas = []
     correspondencias = []
-    if args.cotejo.exists():
-        data = json.loads(args.cotejo.read_text(encoding="utf-8"))
+    ruta_cotejo = args.cotejo
+    if args.solo_doc and ruta_cotejo is None:
+        ruta_cotejo = Path(f"data/processed/cotejo_{args.solo_doc}.json")
+    elif ruta_cotejo is None:
+        ruta_cotejo = Path("data/processed/cotejo.json")
+    if ruta_cotejo.exists():
+        data = json.loads(ruta_cotejo.read_text(encoding="utf-8"))
         cotejo = data
         tasas = data.get("tasas", [])
         correspondencias = data.get("correspondencias", [])
@@ -213,7 +227,7 @@ def main() -> int:
     wb = Workbook()
     wb.remove(wb.active)
     hoja(wb, "Reporte", filas, [16, 40, 13, 34, 20, 70, 10, 13, 15, 16, 24],
-         "REVISION DEL INVESTIGADOR — dos corridas sobre los 5 CPF/CAS/CPS; la ultima columna es TU verificacion: SI / NO / NO_SABE")
+         f"REVISION DEL INVESTIGADOR — {'documento ' + args.solo_doc if args.solo_doc else 'los 5 CPF/CAS/CPS'}; la ultima columna es TU verificacion: SI / NO / NO_SABE")
     hoja(wb, "TasasHerramientas", tasas, [14, 12, 10, 12, 10, 12, 40],
          "Cotejo 1A (sin emparejador): tasas por herramienta segun el auditor LLM")
     if tasas_inv:
@@ -232,7 +246,7 @@ def main() -> int:
     print(f"Excel FINAL: {args.out}")
     print(f"  filas Reporte: {len(filas)} (langextract + opennotebook)")
     for t in tasas:
-        print(f"  tasas LLM {t.get('herramienta')}: {t.get('evaluadas')} evaluadas, fiel {t.get('pct_fiel')}")
+        print(f"  tasas LLM {t.get('herramienta')}: {t.get('evaluadas')} evaluadas, SI={t.get('si')} NO={t.get('no')} NO_SABE={t.get('no_sabe')} ({t.get('pct_si')})")
     return 0
 
 

@@ -6,8 +6,10 @@ Evalua INDEPENDIENTEMENTE las citas de cada herramienta contra la fuente:
 - OpenNotebook (pasada A): ../SALIDAS/opennotebook_muestra_cpf.md
   (la respuesta RAG se convierte en items con UNA llamada estructurada)
 
-Decision 1A: SIN emparejador. Por cada cita: veredicto {cita_fiel,
-clasificacion_correcta, tipo_correcto, comentario} contra su contexto real.
+Decision 1A: SIN emparejador. Por cada cita: veredicto unico SI/NO/NO_SABE
+(sin mas texto) contra su contexto real. Modalidad POR DOCUMENTO (spec del
+investigador 2026-12-06): --solo-doc <doc_id> evalua solo ese documento y
+escribe cotejo_<doc_id>.json.
 Las correspondencias EVIDENTES se ANOTAN sin fusionar (mismo documento +
 offsets cercanos, o mismo id canonico) — eso da la tasa de acuerdo entre
 herramientas. Salida: data/processed/cotejo.json (veredictos + tasas por
@@ -134,14 +136,25 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--corpus", default="data/manifest/corpus_cpf.json", type=Path)
     ap.add_argument("--extracciones", default="data/processed/extracciones", type=Path)
-    ap.add_argument("--opennotebook", default="../SALIDAS/opennotebook_muestra_cpf.md", type=Path)
+    ap.add_argument("--opennotebook", default=None, type=Path)
     ap.add_argument("--raw-dir", default="data/raw", type=Path)
-    ap.add_argument("--out", default="data/processed/cotejo.json", type=Path)
+    ap.add_argument("--out", default=None, type=Path)
+    ap.add_argument("--solo-doc", default=None, help="Evaluar un solo doc_id (modalidad por documento)")
     args = ap.parse_args()
+    if args.solo_doc:
+        args.out = args.out or Path(f"data/processed/cotejo_{args.solo_doc}.json")
+        args.opennotebook = args.opennotebook or Path(f"../SALIDAS/opennotebook_{args.solo_doc}.md")
+    else:
+        args.out = args.out or Path("data/processed/cotejo.json")
+        args.opennotebook = args.opennotebook or Path("../SALIDAS/opennotebook_muestra_cpf.md")
     if not os.environ.get("DEEPSEEK_API_KEY"):
         raise SystemExit("ERROR: falta DEEPSEEK_API_KEY (exportala en tu host; nunca se pide por chat)")
 
     corpus = json.loads(args.corpus.read_text(encoding="utf-8"))
+    if args.solo_doc:
+        corpus["documentos"] = [d for d in corpus["documentos"] if d["doc_id"] == args.solo_doc]
+        if not corpus["documentos"]:
+            raise SystemExit(f"ERROR: doc_id {args.solo_doc!r} no esta en el corpus")
     textos = {d["doc_id"]: (args.raw_dir / d["ruta_relativa"]).read_text(encoding="utf-8", errors="ignore")
               for d in corpus["documentos"]}
 
@@ -272,7 +285,7 @@ def main() -> int:
 
     print("\nCOTEO (decision 1A):")
     for t in tasas:
-        print(f"  {t['herramienta']}: evaluadas={t['evaluadas']} fiel={t['pct_fiel']} clasif={t['pct_clasif']}")
+        print(f"  {t['herramienta']}: evaluadas={t['evaluadas']} SI={t['si']} NO={t['no']} NO_SABE={t['no_sabe']} ({t['pct_si']})")
     print(f"  correspondencias anotadas (sin fusionar): {len(correspondencias)}")
     print(f"  -> {args.out}")
     return 0
