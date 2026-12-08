@@ -94,6 +94,15 @@
       "censo_muestra": 0,
       "etapa": "P",
       "nota": "Se extrae como preocupacion, no como instrumento; sin politica identificable no hay rastreo."
+    },
+    {
+      "id": "no_clasificable",
+      "es": "No clasificable (abstencion del extractor)",
+      "en": "Unclassifiable (extractor abstention)",
+      "formas_corpus": "a stabilization fund; mecanismos propuestos sin encaje claro",
+      "censo_muestra": 0,
+      "etapa": "-",
+      "nota": "META-VALOR de abstencion (regla del investigador 2026-12-06): cuando el valor no se asocia honestamente a ninguna categoria. NO es preocupacion_generica (esa SI es clasificable). Su tasa por documento/herramienta es el indicador de salud de la taxonomia: si crece, faltan categorias."
     }
   ]
 }

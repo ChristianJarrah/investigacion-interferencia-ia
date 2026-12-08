@@ -34,6 +34,7 @@ ROLES = {
     "referencia_contexto", "preocupacion", "recomendacion",
     "condicionalidad_previa", "condicionalidad_cumplida", "monitoreo",
     "evaluacion", "restriccion", "riesgo", "oposicion",
+    "no_clasificable",  # abstencion honesta del extractor (regla del investigador)
 }
 
 
@@ -66,6 +67,23 @@ def main() -> int:
     raw = json.loads(args.raw.read_text(encoding="utf-8"))
     menciones_raw = raw.get("menciones", raw if isinstance(raw, list) else [])
 
+    # palabras con offsets (para el contexto de 25+25 del reporte)
+    import bisect
+    palabras = [(m.start(), m.end()) for m in re.finditer(r"\S+", norm_texto)]
+    inicios = [w[0] for w in palabras]
+
+    def contexto_25_25(pos: int, cita: str, forma: str, n: int = 25) -> str | None:
+        try:
+            i0 = bisect.bisect_right(inicios, pos) - 1
+            i1 = bisect.bisect_left(inicios, pos + len(cita))
+            a, b = max(0, i0 - n), min(len(palabras), i1 + n)
+            ctx = " ".join(norm_texto[palabras[k][0]:palabras[k][1]] for k in range(a, b))
+            if forma and forma in ctx:
+                ctx = ctx.replace(forma, f"*{forma}*")
+            return ctx
+        except Exception:
+            return None
+
     aceptadas, rechazadas, vistos = [], [], set()
     for i, m in enumerate(menciones_raw, start=1):
         forma = _norm(m.get("forma_cita_original"))
@@ -78,8 +96,10 @@ def main() -> int:
         if tipo not in cats:
             rechazadas.append({"i": i, "motivo": "tipo fuera de las 10 categorias", "valor": tipo})
             continue
-        if etapa not in ETAPAS:
-            rechazadas.append({"i": i, "motivo": "etapa fuera del enum", "valor": etapa})
+        if etapa and etapa not in ETAPAS:
+            # etapa: variable RETIRADA del diseno por el investigador (2026-12-06,
+            # "se infiere de otra parte") — opcional: si viene, se valida; si no, sigue.
+            rechazadas.append({"i": i, "motivo": "etapa fuera del enum (si viene)", "valor": etapa})
             continue
         if rol not in ROLES:
             rechazadas.append({"i": i, "motivo": "rol fuera del enum", "valor": rol})
@@ -111,8 +131,9 @@ def main() -> int:
             "tipo_instrumento": tipo,
             "forma_cita_original": forma,
             "cita_verbatim": cita,
+            "cita_contexto": contexto_25_25(pos, cita, forma),
             "offsets": [pos, pos + len(cita)],
-            "etapa_mencionada": etapa,
+            "etapa_mencionada": m.get("etapa_mencionada"),
             "rol_mencion": rol,
             "instrumento_id": getattr(c, "instrumento_id", None),
             "cluster_ref_id": getattr(c, "cluster_ref_id", None),

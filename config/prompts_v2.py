@@ -82,6 +82,12 @@ rol_mencion='preocupacion', con la frase corta como extraction_text.
 políticas de otros países distintos de Colombia.
 6. No inventes identificadores: si el texto no da número, la forma_cita_original \
 no lleva número.
+7. ABSTENCIÓN HONESTA (regla del investigador 2026-12-06): si una mención \
+existe pero su tipo o su rol NO se asocian honestamente a ningún valor de \
+las listas, usa 'no_clasificable' en ese atributo — NUNCA fuerces una \
+categoría. Límite: una preocupación pura sin política nombrable NO es \
+no_clasificable (es preocupacion); 'no_clasificable' es solo para «encontré \
+esto y no sé qué es» o «el texto no deja determinar la posición del Banco».
 """
 
 
@@ -208,6 +214,27 @@ FEW_SHOTS_V2 = [
                     "forma_cita_original": "pension spending trends are unsustainable",
                     "etapa_mencionada": "preocupacion",
                     "rol_mencion": "preocupacion",
+                },
+            },
+        ],
+    },
+    # (vii) Abstención honesta: mecanismo propuesto que NO encaja en las
+    #       categorías — se extrae, se abstiene en tipo, el rol sí es legible.
+    #       (regla del investigador: la abstención revela categorías faltantes).
+    {
+        "texto": (
+            "The mission recommended the creation of a stabilization fund "
+            "to smooth the impact of volatile oil revenues on the central "
+            "budget, an instrument whose design is still under discussion."
+        ),
+        "extracciones": [
+            {
+                "cita": "the creation of a stabilization fund",
+                "atributos": {
+                    "forma_cita_original": "a stabilization fund",
+                    "etapa_mencionada": "nombrada",
+                    "tipo_instrumento": "no_clasificable",
+                    "rol_mencion": "recomendacion",
                 },
             },
         ],

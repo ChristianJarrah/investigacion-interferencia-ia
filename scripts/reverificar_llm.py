@@ -33,28 +33,29 @@ API = "https://api.deepseek.com/chat/completions"
 MODELO = "deepseek-flash"   # V4.1-Flash (thinking desactivado por defecto)
 
 PROMPT_AUDITORIA = """Eres un auditor de extraccion. Se te da UNA cita extraida
-de un documento del Banco Mundial junto con su contexto textual real. Tu
-veredicto es EXACTAMENTE una de tres opciones, SIN mas texto:
+de un documento del Banco Mundial junto con su contexto textual real. Evalua
+DOS ejes, cada uno con veredicto EXACTAMENTE de tres opciones, SIN mas texto:
 
-- "SI" (valida): la cita aparece literalmente en el documento (tolerando
-  espacios), Y la clasificacion amplia es correcta (una de las diez: ley
-  numerada, ley nombrada sin numero, decreto numerado, conpes, proyecto de
-  ley en tramite, decision judicial, resolucion o circular, reforma nombrada
-  sin numero, politica/plan/programa nombrado, preocupacion generica), Y la
-  etapa y el rol son coherentes con el contexto.
-- "NO" (no valida): la cita es infiel al documento, o la clasificacion es
-  incorrecta, o es un instrumento del propio Banco (DPL, TA, prior action,
-  acuerdo de eficiencia) o un tratado internacional (fuera de ambito).
-- "NO_SABE": con el contexto dado no se puede inferir el veredicto.
+EJE 1 - clasificacion del hallazgo: "SI" si la cita aparece literalmente en el
+documento (tolerando espacios) Y el tipo asignado es correcto (las diez
+categorias + el meta-valor no_clasificable como abstencion legitima);
+"NO" si la cita es infiel, el tipo es incorrecto, o es un instrumento del
+propio Banco (DPL, TA, prior action) o tratado internacional (fuera de
+ambito); "NO_SABE" si no se puede inferir.
 
-Los subtipos finos NO se evaluan (se resuelven despues contra fuentes
-oficiales). Responde SOLO JSON: {"veredicto": "SI" | "NO" | "NO_SABE"}
+EJE 2 - posicion de la institucion (rol del Banco): "SI" si el rol asignado
+es el correcto segun el contexto; "NO" si es incorrecto (incluido cuando el
+texto no deja determinar posicion y se asigno una de todos modos en vez de
+no_clasificable); "NO_SABE" si no se puede inferir.
+
+Responde SOLO JSON: {"veredicto_tipo": "SI"|"NO"|"NO_SABE",
+"veredicto_rol": "SI"|"NO"|"NO_SABE"}
 
 CONTEXTO DEL DOCUMENTO (doc {doc_id}, fecha {fecha}):
 ---
 {contexto}
 ---
-CITA EVALUADA: tipo={tipo} nombre={nombre} etapa={etapa} rol={rol}
+CITA EVALUADA: tipo={tipo} nombre={nombre} rol={rol}
 CITA: {cita}
 """
 
@@ -127,7 +128,7 @@ def evaluar(textos: dict, doc_id, fecha, tipo, nombre, etapa, rol, cita):
         doc_id=doc_id_efectivo or "(no localizado)", fecha=fecha or "(s/d)",
         contexto=ctx or "(contexto no recuperado)",
         tipo=tipo or "", nombre=str(nombre or "")[:120],
-        etapa=etapa or "", rol=rol or "", cita=str(cita or "")[:600]))
+        rol=rol or "", cita=str(cita or "")[:600]))
     v.update({"doc_id_localizado": doc_id_efectivo, "contexto_recuperado": ctx is not None})
     return v
 
@@ -186,7 +187,7 @@ def main() -> int:
             v.update({"herramienta": "langextract", "mencion_id": m.get("mencion_id"),
                       "instrumento_id": m.get("instrumento_id"), "cluster_ref_id": m.get("cluster_ref_id")})
             veredictos.append(v)
-            print(f"  [langextract] {m.get('mencion_id')}: veredicto={v.get('veredicto')}")
+            print(f"  [langextract] {m.get('mencion_id')}: tipo={v.get('veredicto_tipo')} rol={v.get('veredicto_rol')}")
             _, off = localizar({doc["doc_id"]: textos[doc["doc_id"]]}, m.get("cita_verbatim") or "")
             ubicaciones[m.get("mencion_id")] = (doc["doc_id"], off)
 
@@ -225,7 +226,7 @@ def main() -> int:
             v["instrumento_id"] = None
             v["cluster_ref_id"] = None
         veredictos.append(v)
-        print(f"  [opennotebook] {mid}: veredicto={v.get('veredicto')}")
+        print(f"  [opennotebook] {mid}: tipo={v.get('veredicto_tipo')} rol={v.get('veredicto_rol')}")
 
     # ---- Correspondencias ANOTADAS (deterministas, sin fusionar) ----
     correspondencias = []
@@ -260,11 +261,17 @@ def main() -> int:
         n = len(vs)
         si = sum(1 for v in vs if str(v.get("veredicto") or "").upper().startswith("SI"))
         no = sum(1 for v in vs if str(v.get("veredicto") or "").upper() == "NO")
+        t_si = sum(1 for v in vs if str(v.get("veredicto_tipo") or "").upper().startswith("SI"))
+        t_no = sum(1 for v in vs if str(v.get("veredicto_tipo") or "").upper() == "NO")
+        r_si = sum(1 for v in vs if str(v.get("veredicto_rol") or "").upper().startswith("SI"))
+        r_no = sum(1 for v in vs if str(v.get("veredicto_rol") or "").upper() == "NO")
         tasas.append({
             "herramienta": herramienta, "evaluadas": n,
-            "si": si, "no": no, "no_sabe": n - si - no,
-            "pct_si": f"{100 * si // n}%" if n else "n/d",
-            "nota": "veredicto unico SI/NO/NO_SABE (spec del investigador: sin mas texto)",
+            "tipo_si": t_si, "tipo_no": t_no, "tipo_no_sabe": n - t_si - t_no,
+            "pct_tipo_si": f"{100 * t_si // n}%" if n else "n/d",
+            "rol_si": r_si, "rol_no": r_no, "rol_no_sabe": n - r_si - r_no,
+            "pct_rol_si": f"{100 * r_si // n}%" if n else "n/d",
+            "nota": "cascada por eje (clasificacion + posicion), veredictos SI/NO/NO_SABE sin comentarios",
         })
 
     n_lex = sum(1 for v in veredictos if v.get("herramienta") == "langextract")
@@ -288,7 +295,7 @@ def main() -> int:
 
     print("\nCOTEO (decision 1A):")
     for t in tasas:
-        print(f"  {t['herramienta']}: evaluadas={t['evaluadas']} SI={t['si']} NO={t['no']} NO_SABE={t['no_sabe']} ({t['pct_si']})")
+        print(f"  {t['herramienta']}: evaluadas={t['evaluadas']} tipo SI/NO/NS={t['tipo_si']}/{t['tipo_no']}/{t['tipo_no_sabe']} ({t['pct_tipo_si']}) | rol SI/NO/NS={t['rol_si']}/{t['rol_no']}/{t['rol_no_sabe']} ({t['pct_rol_si']})")
     print(f"  correspondencias anotadas (sin fusionar): {len(correspondencias)}")
     print(f"  -> {args.out}")
     return 0
