@@ -29,6 +29,10 @@ from pathlib import Path
 
 from openpyxl import Workbook
 from openpyxl.styles import Font, Alignment, PatternFill
+from openpyxl.cell.rich_text import CellRichText, TextBlock
+from openpyxl.cell.text import InlineFont
+from openpyxl.formatting.rule import FormulaRule
+from openpyxl.worksheet.datavalidation import DataValidation
 from openpyxl.utils import get_column_letter
 
 BOGOTA = timezone(timedelta(hours=-5))
@@ -63,6 +67,20 @@ def hoja(wb, nombre, filas, anchos, titulo):
 def _verdicto(v: dict, eje: str) -> str:
     val = v.get(f"veredicto_{eje}")
     return (str(val) or "pendiente").upper() if val else "pendiente"
+
+
+def _celda_cita(m: dict):
+    """Cita con contexto: la palabra de seleccion va en NEGRITA (rich text) —
+    no en *asteriscos*, que colisionan con los asteriscos literales del OCR."""
+    s = str(m.get("cita_contexto") or m.get("cita_verbatim") or "")[:900]
+    marca = m.get("contexto_marca")
+    if marca and 0 <= marca[0] < marca[1] <= len(s):
+        return CellRichText(
+            s[:marca[0]],
+            TextBlock(InlineFont(rFont="Calibri", b=True), s[marca[0]:marca[1]]),
+            s[marca[1]:],
+        )
+    return s
 
 
 def main() -> int:
@@ -118,8 +136,8 @@ def main() -> int:
                 "Herramienta": herramienta,
                 "Ley o instrumento nombrado (forma citada)": str(m.get("forma_cita_original"))[:70],
                 "Instrumento normalizado": m.get("instrumento_id") or m.get("cluster_ref_id") or "(sin id)",
-                "Cita textual (25 palabras antes + 25 despues, *palabra de seleccion*)":
-                    str(m.get("cita_contexto") or m.get("cita_verbatim"))[:900],
+                "Cita textual (32 palabras antes + 32 despues, palabra de seleccion en negrita)":
+                    _celda_cita(m),
                 "Gate determinista": "ok" if m.get("verificada_offset") else "revisar",
                 "Clasificacion del hallazgo": m.get("tipo_instrumento"),
                 "Verif. LLM — clasificacion": _verdicto(v, "tipo"),
@@ -138,7 +156,7 @@ def main() -> int:
             "Herramienta": "opennotebook",
             "Ley o instrumento nombrado (forma citada)": str(v.get("mecanismo_declarado"))[:70],
             "Instrumento normalizado": v.get("instrumento_id") or v.get("cluster_ref_id") or "(sin id)",
-            "Cita textual (25 palabras antes + 25 despues, *palabra de seleccion*)": str(v.get("cita_verbatim"))[:900],
+            "Cita textual (32 palabras antes + 32 despues, palabra de seleccion en negrita)": str(v.get("cita_verbatim"))[:900],
             "Gate determinista": "localizada" if v.get("contexto_recuperado") else "no localizada en fuente",
             "Clasificacion del hallazgo": v.get("mecanismo_declarado"),
             "Verif. LLM — clasificacion": _verdicto(v, "tipo"),
@@ -232,9 +250,36 @@ def main() -> int:
 
     wb = Workbook()
     wb.remove(wb.active)
-    hoja(wb, "Reporte", filas, [17, 38, 13, 30, 18, 90, 13, 22, 15, 24, 24, 15, 24],
+    ws_rep = hoja(wb, "Reporte", filas, [17, 38, 13, 30, 18, 95, 13, 22, 15, 26, 24, 15, 26],
          f"CASCADA DE EVALUACION — {'documento ' + args.solo_doc if args.solo_doc else 'los 5 CPF/CAS/CPS'}; "
          "dos ejes (clasificacion y posicion), cada uno con veredicto LLM y TU veredicto: SI / NO / NO_SABE, sin comentarios")
+
+    # ---- formato de trabajo del investigador (pedido 2026-12-08) ----
+    if filas:
+        ultimo = 3 + len(filas)
+        # input verificado: SOLO SI / NO / NO_SABE en las dos columnas del investigador (J y M)
+        dv = DataValidation(type="list", formula1='"SI,NO,NO_SABE"', allow_blank=True,
+                           showDropDown=False,  # ojo: en openpyxl, False MUESTRA la flecha
+                           errorTitle="Verificacion invalida",
+                           error="Solo se admite SI, NO o NO_SABE (sin comentarios).",
+                           promptTitle="Tu veredicto",
+                           prompt="Elige SI, NO o NO_SABE.")
+        ws_rep.add_data_validation(dv)
+        dv.add(f"J4:J{ultimo}")
+        dv.add(f"M4:M{ultimo}")
+        # colores de fila segun TU veredicto: rojo si algo rechazas, verde si todo ok, amarillo si te abstienes
+        rango = f"A4:M{ultimo}"
+        ws_rep.conditional_formatting.add(rango, FormulaRule(
+            formula=['OR($J4="NO",$M4="NO")'], stopIfTrue=True,
+            fill=PatternFill("solid", fgColor="FFC7CE")))
+        ws_rep.conditional_formatting.add(rango, FormulaRule(
+            formula=['AND($J4="SI",$M4="SI")'], stopIfTrue=True,
+            fill=PatternFill("solid", fgColor="C6EFCE")))
+        ws_rep.conditional_formatting.add(rango, FormulaRule(
+            formula=['OR($J4="NO_SABE",$M4="NO_SABE")'], stopIfTrue=True,
+            fill=PatternFill("solid", fgColor="FFEB9C")))
+        # filtro para revisar por herramienta/categoria/gate
+        ws_rep.auto_filter.ref = f"A3:M{ultimo}"
     hoja(wb, "TasasHerramientas", tasas, [14, 11, 9, 9, 12, 11, 9, 9, 12, 11, 44],
          "Cotejo 1A (sin emparejador): tasas POR EJE segun el auditor LLM — clasificaciones y posiciones correctas por herramienta")
     if tasas_inv:

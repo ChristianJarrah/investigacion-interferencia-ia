@@ -71,6 +71,13 @@ RE_DECRETO_RARO = re.compile(
 RE_CONPES = re.compile(
     r"\bCONPES\s*(?:document(?:\s*No\.?)?\s*)?(\d{3,4})\b", re.IGNORECASE
 )
+# Alias del CONPES en el corpus EN: sus resoluciones citadas como
+# "Resolutions 51, 52 and 53 of the Council on Economic( and) Social Policy"
+# (hallazgo del investigador revisando el Excel del CAS 2002, 2026-12-08).
+RE_CONPES_RESOLUCION = re.compile(
+    r"\bResolutions?\s+(\d{1,4})(?:\s*(?:,|and)\s*\d{1,4})*\s+of\s+the\s+Council\s+on\s+Economic\s*(?:and\s*)?Social\s*Polic(?:y|ies)",
+    re.IGNORECASE,
+)
 RE_PROYECTO = re.compile(
     r"\b(?:bill|proyecto de ley)\s*(?:no\.?\s*)?(\d{1,3})(?:\s*(?:of|de|/|-)\s*((?:19|20)\d{2}))?\b",
     re.IGNORECASE,
@@ -226,6 +233,14 @@ def canonizar(span: str) -> Canon | None:
         )
 
     # 6. CONPES — condicionalidad blanda, política acordada (no norma)
+    m_res = RE_CONPES_RESOLUCION.search(span)
+    if m_res:
+        return Canon(
+            instrumento_id=f"CO-CONPES-RES-{int(m_res.group(1))}",
+            rama="ejecutiva",
+            tipo="conpes",
+            motivo="resolucion del CONPES ('Council on Economic and Social Policy' = CONPES; regla del investigador 2026-12-08)",
+        )
     m = RE_CONPES.search(span)
     if m:
         return Canon(

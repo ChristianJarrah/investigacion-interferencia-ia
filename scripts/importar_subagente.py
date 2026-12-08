@@ -72,17 +72,30 @@ def main() -> int:
     palabras = [(m.start(), m.end()) for m in re.finditer(r"\S+", norm_texto)]
     inicios = [w[0] for w in palabras]
 
-    def contexto_25_25(pos: int, cita: str, forma: str, n: int = 25) -> str | None:
+    def contexto_ampliado(pos: int, cita: str, forma: str, n: int = 32):
+        """Contexto de n palabras antes y despues (32, decision del investigador
+        2026-12-08) + rango de la palabra de seleccion (marca robusta: sin
+        distincion de mayusculas y sin articulo inicial; si no aparece, se
+        marca el inicio de la cita como ancla)."""
         try:
             i0 = bisect.bisect_right(inicios, pos) - 1
             i1 = bisect.bisect_left(inicios, pos + len(cita))
             a, b = max(0, i0 - n), min(len(palabras), i1 + n)
             ctx = " ".join(norm_texto[palabras[k][0]:palabras[k][1]] for k in range(a, b))
-            if forma and forma in ctx:
-                ctx = ctx.replace(forma, f"*{forma}*")
-            return ctx
+            marca = None
+            if forma:
+                for cand in (forma, re.sub(r"^(?:the|el|la|los|las)\s+", "", forma, flags=re.I)):
+                    m = re.search(re.escape(cand), ctx, flags=re.I)
+                    if m:
+                        marca = [m.start(), m.end()]
+                        break
+            if marca is None and cita:
+                i = ctx.find(cita[:40])
+                if i >= 0:
+                    marca = [i, i + min(len(cita), 40)]
+            return ctx, marca
         except Exception:
-            return None
+            return None, None
 
     aceptadas, rechazadas, vistos = [], [], set()
     for i, m in enumerate(menciones_raw, start=1):
@@ -122,6 +135,7 @@ def main() -> int:
             continue
         vistos.add(pos)
 
+        _ctx, _marca = contexto_ampliado(pos, cita, forma)
         try:
             c = canonizar(forma or cita)
         except Exception:
@@ -131,7 +145,8 @@ def main() -> int:
             "tipo_instrumento": tipo,
             "forma_cita_original": forma,
             "cita_verbatim": cita,
-            "cita_contexto": contexto_25_25(pos, cita, forma),
+            "cita_contexto": _ctx,
+            "contexto_marca": _marca,
             "offsets": [pos, pos + len(cita)],
             "etapa_mencionada": m.get("etapa_mencionada"),
             "rol_mencion": rol,

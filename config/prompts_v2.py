@@ -88,6 +88,20 @@ las listas, usa 'no_clasificable' en ese atributo — NUNCA fuerces una \
 categoría. Límite: una preocupación pura sin política nombrable NO es \
 no_clasificable (es preocupacion); 'no_clasificable' es solo para «encontré \
 esto y no sé qué es» o «el texto no deja determinar la posición del Banco».
+8. ÓRGANOS NO SON INSTRUMENTOS (regla del investigador 2026-12-08): cortes, \
+congresos, consejos y ministerios se extraen SOLO cuando el texto ancla una \
+decisión o acto CONCRETO e identificable (un ruling con efecto, una ley \
+aprobada, una sentencia). La composición, actitud o apoyo de un órgano es \
+CONTEXTO político, no un instrumento: 'the composition of the Constitutional \
+Court has been changed' NO se extrae como decision_judicial.
+9. PAQUETES HISTÓRICOS vs REFORMA ÚNICA (regla del investigador 2026-12-08): \
+una 'reforma' nombrada que designa un PAQUETE de múltiples instrumentos \
+('the Apertura reforms in 1991', 'the structural reforms of the Gaviria \
+administration') se tipa politica_plan_programa; una reforma sectorial ÚNICA \
+(the pension reform, the tax reform) es reforma_nombrada.
+10. RESOLUCIONES DEL CONPES: las resoluciones emitidas por el 'Council on \
+Economic and Social Policy' — que ES el CONPES — se tipan conpes, no \
+acto_administrativo: el órgano emisor define la categoría.
 """
 
 
@@ -238,6 +252,18 @@ FEW_SHOTS_V2 = [
                 },
             },
         ],
+    },
+    # (viii) NEGATIVO (regla 8): el órgano como actor político NO es un
+    #        instrumento — composición/actitud de la Corte no se extrae.
+    {
+        "texto": (
+            "This risk is lessened as the reform program proposed by the "
+            "Uribe administration has the support of both major political "
+            "parties. Furthermore, the composition of the Constitutional "
+            "Court has been changed and its recent rulings have been more "
+            "pragmatic and market-oriented."
+        ),
+        "extracciones": [],
     },
     # Extra: ley materializada citada como contexto y reforma nombrada ya
     #        materializada (para fijar etapa sancionada vs. nombrada).
