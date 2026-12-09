@@ -102,6 +102,16 @@ administration') se tipa politica_plan_programa; una reforma sectorial ÚNICA \
 10. RESOLUCIONES DEL CONPES: las resoluciones emitidas por el 'Council on \
 Economic and Social Policy' — que ES el CONPES — se tipan conpes, no \
 acto_administrativo: el órgano emisor define la categoría.
+11. RAMA DEL PODER (regla del investigador 2026-12-08, PRIMERA clasificación): \
+asigna rama_poder según la RAMA QUE DEBE ACTUAR para materializar el \
+instrumento, no según quién lo menciona: leyes, reformas, proyectos de ley, \
+acto legislativo y el PND → 'legislativo' (una reforma pre-emergente como \
+'the pension reform' es legislativa: ese es su camino de materialización); \
+decretos, CONPES, resoluciones, políticas, planes y programas → 'ejecutivo'; \
+sentencias y decisiones judiciales con efecto identificable → 'judicial'; \
+órganos independientes o de control (Junta del Banco de la República, \
+Contraloría, Procuraduría) → 'otro_organo_estatal'; si el texto no deja \
+asociar honestamente la acción a una rama → 'no_clasificable'.
 """
 
 

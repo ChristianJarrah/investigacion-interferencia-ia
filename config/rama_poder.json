@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "fecha": "2026-12-08",
+  "regla": "Se asigna por la RAMA QUE DEBE ACTUAR para materializar el instrumento (no por quien lo menciona). Decision del investigador tras revisar el CAS 2002: aisla la accion concreta y habilita el paso agentic posterior de especialistas por rama que homogeneizan la accion concreta del Estado en espanol.",
+  "valores": [
+    {"id": "ejecutivo", "es": "Ejecutivo",
+     "cubre": "decretos, CONPES, resoluciones del Consejo de Ministros/CONPES, politicas, planes y programas",
+     "ejemplos": "Decree No. 895 of 2022; CONPES 4075; Resoluciones 51/52/53 del CONPES; El Salto Social; privatization"},
+    {"id": "legislativo", "es": "Legislativo",
+     "cubre": "leyes, reformas, proyectos de ley, acto legislativo y el PND (se materializa como LEY del Congreso)",
+     "ejemplos": "Law 100; the pension reform (pre-emergente: su camino de materializacion es el Congreso); fiscal responsibility law"},
+    {"id": "judicial", "es": "Judicial",
+     "cubre": "sentencias y decisiones judiciales con efecto identificable",
+     "ejemplos": "C-461 2008; la Corte declaro inconstitucional la Law 619"},
+    {"id": "otro_organo_estatal", "es": "Otro organo estatal",
+     "cubre": "organos independientes y de control que no son ninguna de las tres ramas",
+     "ejemplos": "Junta del Banco de la Republica (Resolucion 21); Contraloria; Procuraduria"},
+    {"id": "no_clasificable", "es": "No clasificable (abstencion honesta)",
+     "cubre": "cuando el texto no deja asociar honestamente la accion a una rama",
+     "ejemplos": "securities-lending backstop facility"}
+  ],
+  "matices_abiertos": "Resolucion 21 de la Junta del Banco de la Republica: dos lecturas validas (otro_organo_estatal por emisor — regla actual; ejecutivo si se lee como regulacion financiera). PND: regla actual = legislativo (se materializa como ley). El investigador decide en su revision."
+}

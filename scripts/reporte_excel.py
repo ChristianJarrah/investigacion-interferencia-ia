@@ -134,15 +134,18 @@ def main() -> int:
                 "ID": m.get("mencion_id"),
                 "Documento": f"{doc.get('titulo')} ({doc.get('fecha_documento')})",
                 "Herramienta": herramienta,
+                "Rama del poder": m.get("rama_poder"),
+                "Verif. LLM — rama": _verdicto(v, "rama"),
+                "VERIFICACION INVESTIGADOR — rama (SI/NO/NO_SABE)": "",
                 "Ley o instrumento nombrado (forma citada)": str(m.get("forma_cita_original"))[:70],
+                "Familia del instrumento": m.get("tipo_instrumento"),
+                "Verif. LLM — familia": _verdicto(v, "tipo"),
+                "VERIFICACION INVESTIGADOR — familia (opcional)": "",
                 "Instrumento normalizado": m.get("instrumento_id") or m.get("cluster_ref_id") or "(sin id)",
                 "Cita textual (32 palabras antes + 32 despues, palabra de seleccion en negrita)":
                     _celda_cita(m),
                 "Gate determinista": "ok" if m.get("verificada_offset") else "revisar",
-                "Clasificacion del hallazgo": m.get("tipo_instrumento"),
-                "Verif. LLM — clasificacion": _verdicto(v, "tipo"),
-                "VERIFICACION INVESTIGADOR — clasificacion (SI/NO/NO_SABE)": "",
-                "Posicion de la institucion (rol BM)": m.get("rol_mencion"),
+                "Rol BM": m.get("rol_mencion"),
                 "Verif. LLM — posicion": _verdicto(v, "rol"),
                 "VERIFICACION INVESTIGADOR — posicion (SI/NO/NO_SABE)": "",
             })
@@ -154,14 +157,17 @@ def main() -> int:
             "ID": v.get("mencion_id"),
             "Documento": f"{d.get('titulo', '(no localizado)')} ({d.get('fecha_documento', 's/f')})",
             "Herramienta": "opennotebook",
+            "Rama del poder": v.get("rama_poder"),
+            "Verif. LLM — rama": _verdicto(v, "rama"),
+            "VERIFICACION INVESTIGADOR — rama (SI/NO/NO_SABE)": "",
             "Ley o instrumento nombrado (forma citada)": str(v.get("mecanismo_declarado"))[:70],
+            "Familia del instrumento": v.get("mecanismo_declarado"),
+            "Verif. LLM — familia": _verdicto(v, "tipo"),
+            "VERIFICACION INVESTIGADOR — familia (opcional)": "",
             "Instrumento normalizado": v.get("instrumento_id") or v.get("cluster_ref_id") or "(sin id)",
             "Cita textual (32 palabras antes + 32 despues, palabra de seleccion en negrita)": str(v.get("cita_verbatim"))[:900],
             "Gate determinista": "localizada" if v.get("contexto_recuperado") else "no localizada en fuente",
-            "Clasificacion del hallazgo": v.get("mecanismo_declarado"),
-            "Verif. LLM — clasificacion": _verdicto(v, "tipo"),
-            "VERIFICACION INVESTIGADOR — clasificacion (SI/NO/NO_SABE)": "",
-            "Posicion de la institucion (rol BM)": v.get("rol_mencion"),
+            "Rol BM": v.get("rol_mencion"),
             "Verif. LLM — posicion": _verdicto(v, "rol"),
             "VERIFICACION INVESTIGADOR — posicion (SI/NO/NO_SABE)": "",
         })
@@ -187,11 +193,12 @@ def main() -> int:
                     return None
 
                 valid[mid] = {
-                    "tipo": _tri(row.get("clasificacion") or row.get("verificacion")),
+                    "rama": _tri(row.get("rama")),
+                    "tipo": _tri(row.get("clasificacion") or row.get("familia")),
                     "rol": _tri(row.get("posicion") or row.get("rol")),
                 }
 
-        for eje in ("tipo", "rol"):
+        for eje in ("rama", "tipo", "rol"):
             conteo = defaultdict(lambda: {"si": 0, "no": 0, "no_sabe": 0})
             for v in cotejo.get("veredictos", []):
                 mid = v.get("mencion_id")
@@ -201,7 +208,7 @@ def main() -> int:
                 pron = c_["si"] + c_["no"]
                 if pron:
                     tasas_inv.append({
-                        "eje": "clasificacion" if eje == "tipo" else "posicion",
+                        "eje": {"rama": "rama", "tipo": "familia", "rol": "posicion"}[eje],
                         "herramienta": h, "pronunciadas": pron,
                         "exito (SI)": c_["si"], "error (NO)": c_["no"],
                         "pct_exito": f"{100*c_['si']//pron}%",
@@ -222,7 +229,7 @@ def main() -> int:
                         acierto += 1
             if total:
                 tasas_inv.append({
-                    "eje": f"ACUERDO DEL EVALUADOR LLM — {'clasificacion' if eje == 'tipo' else 'posicion'}",
+                    "eje": f"ACUERDO DEL EVALUADOR LLM — {'rama' if eje == 'rama' else ('clasificacion' if eje == 'tipo' else 'posicion')}",
                     "herramienta": "loop", "pronunciadas": total,
                     "exito (SI)": acierto, "error (NO)": total - acierto,
                     "pct_exito": f"{100*acierto//total}%",
@@ -250,7 +257,7 @@ def main() -> int:
 
     wb = Workbook()
     wb.remove(wb.active)
-    ws_rep = hoja(wb, "Reporte", filas, [17, 38, 13, 30, 18, 95, 13, 22, 15, 26, 24, 15, 26],
+    ws_rep = hoja(wb, "Reporte", filas, [17, 36, 13, 15, 14, 26, 30, 20, 14, 24, 18, 95, 13, 22, 14, 26],
          f"CASCADA DE EVALUACION — {'documento ' + args.solo_doc if args.solo_doc else 'los 5 CPF/CAS/CPS'}; "
          "dos ejes (clasificacion y posicion), cada uno con veredicto LLM y TU veredicto: SI / NO / NO_SABE, sin comentarios")
 
@@ -265,21 +272,22 @@ def main() -> int:
                            promptTitle="Tu veredicto",
                            prompt="Elige SI, NO o NO_SABE.")
         ws_rep.add_data_validation(dv)
-        dv.add(f"J4:J{ultimo}")
-        dv.add(f"M4:M{ultimo}")
-        # colores de fila segun TU veredicto: rojo si algo rechazas, verde si todo ok, amarillo si te abstienes
-        rango = f"A4:M{ultimo}"
+        dv.add(f"F4:F{ultimo}")   # rama
+        dv.add(f"J4:J{ultimo}")   # familia (opcional)
+        dv.add(f"P4:P{ultimo}")   # posicion
+        # colores de fila segun TU veredicto (familia es opcional: vacia no impide el verde)
+        rango = f"A4:P{ultimo}"
         ws_rep.conditional_formatting.add(rango, FormulaRule(
-            formula=['OR($J4="NO",$M4="NO")'], stopIfTrue=True,
+            formula=['OR($F4="NO",$J4="NO",$P4="NO")'], stopIfTrue=True,
             fill=PatternFill("solid", fgColor="FFC7CE")))
         ws_rep.conditional_formatting.add(rango, FormulaRule(
-            formula=['AND($J4="SI",$M4="SI")'], stopIfTrue=True,
+            formula=['AND($F4="SI",$P4="SI",OR($J4="SI",$J4=""))'], stopIfTrue=True,
             fill=PatternFill("solid", fgColor="C6EFCE")))
         ws_rep.conditional_formatting.add(rango, FormulaRule(
-            formula=['OR($J4="NO_SABE",$M4="NO_SABE")'], stopIfTrue=True,
+            formula=['OR($F4="NO_SABE",$J4="NO_SABE",$P4="NO_SABE")'], stopIfTrue=True,
             fill=PatternFill("solid", fgColor="FFEB9C")))
-        # filtro para revisar por herramienta/categoria/gate
-        ws_rep.auto_filter.ref = f"A3:M{ultimo}"
+        # filtro para revisar por rama/herramienta/gate
+        ws_rep.auto_filter.ref = f"A3:P{ultimo}"
     hoja(wb, "TasasHerramientas", tasas, [14, 11, 9, 9, 12, 11, 9, 9, 12, 11, 44],
          "Cotejo 1A (sin emparejador): tasas POR EJE segun el auditor LLM — clasificaciones y posiciones correctas por herramienta")
     if tasas_inv:

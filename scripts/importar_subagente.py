@@ -36,6 +36,10 @@ ROLES = {
     "evaluacion", "restriccion", "riesgo", "oposicion",
     "no_clasificable",  # abstencion honesta del extractor (regla del investigador)
 }
+RAMAS = {  # primera clasificacion (decision del investigador 2026-12-08)
+    "ejecutivo", "legislativo", "judicial", "otro_organo_estatal",
+    "no_clasificable",
+}
 
 
 def _norm(s: str) -> str:
@@ -101,9 +105,15 @@ def main() -> int:
     for i, m in enumerate(menciones_raw, start=1):
         forma = _norm(m.get("forma_cita_original"))
         cita = _norm(m.get("cita_verbatim"))
+        rama = _norm(m.get("rama_poder")).lower()
         tipo = _norm(m.get("tipo_instrumento")).lower()
         etapa = _norm(m.get("etapa_mencionada")).lower()
         rol = _norm(m.get("rol_mencion")).lower()
+
+        # gate 0: rama (primera clasificacion)
+        if rama not in RAMAS:
+            rechazadas.append({"i": i, "motivo": "rama fuera del enum", "valor": rama})
+            continue
 
         # gate 1: enums contra el esquema (prompts_v2 + categorias amplias)
         if tipo not in cats:
@@ -142,6 +152,7 @@ def main() -> int:
             c = None
         aceptadas.append({
             "mencion_id": f"SA-{args.doc}-{len(aceptadas) + 1:04d}",
+            "rama_poder": rama,
             "tipo_instrumento": tipo,
             "forma_cita_original": forma,
             "cita_verbatim": cita,
